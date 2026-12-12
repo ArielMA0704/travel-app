@@ -341,6 +341,15 @@ a.ghost{text-decoration:none;color:inherit}
 .rform{background:#fff;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 0 0 1.5px var(--line)}
 .rform .chips{gap:6px}
 .rform .tf{font-size:13px}
+.qbox{padding:4px 14px}
+.qrow{padding:12px 0;border-bottom:1.5px dashed var(--line)}
+.qrow:last-child{border-bottom:0}
+.qrow.dim{opacity:.6}
+.qh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.qh span{font-weight:800}
+.qrow>small{display:block;font-size:12.5px;color:var(--mut)}
+.qv{font:600 26px/1.2 var(--serif);font-style:italic;color:var(--acc);margin:2px 0;font-synthesis:none}
+.qv .soon{font:800 13px var(--sans);font-style:normal}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tag.muse{background:var(--tape-lilac);color:var(--plum)}
 .ms-err{display:block;color:var(--coral);font-size:13px;font-weight:700}
@@ -1090,25 +1099,42 @@ function periodKey(per,date){
 const capKey=(tool,r,date)=>tool.id+'|'+r.id+'|'+periodKey(r.per||'none',date);
 const usedOf=(usage,tool,r,date)=>{const k=capKey(tool,r,date);return k in usage?usage[k]:(r.usedBeforeKey&&r.usedBeforeKey===periodKey(r.per||'none',date)?+r.usedBefore||0:0)};
 // 計算一筆消費在某支付工具能拿到的回饋；commit=true 會累計到額度
-function rewardFor(tool,twd,date,cat,usage,commit){
- let total=0;const parts=[];
+const ruleActive=(r,date,source)=>+r.rate>0&&(!r.via||r.via===(source||''))&&!(r.from&&date<r.from)&&!(r.until&&date>r.until);
+function rewardFor(tool,twd,date,cat,usage,commit,source){
+ let total=0,voucher=0;const parts=[];
  for(const r of tool.rules||[]){
-  if(!(+r.rate>0))continue;
+  if(!ruleActive(r,date,source))continue;
   if(r.cats&&r.cats.length&&!r.cats.includes(cat))continue;
   if(r.needReg&&!r.regDone){parts.push({r,amt:0,why:'未登錄'});continue}
   if(+r.min&&twd<+r.min){parts.push({r,amt:0,why:`未滿 ${nt(r.min)}`});continue}
-  const raw=twd*r.rate/100;let v=raw;
+  let raw=twd*r.rate/100;if(r.round)raw=Math.round(raw);let v=raw;
   if(+r.capTx)v=Math.min(v,+r.capTx);
   if(+r.cap){const used=usedOf(usage,tool,r,date),left=Math.max(0,+r.cap-used);v=Math.min(v,left);if(commit)usage[capKey(tool,r,date)]=used+v}
-  total+=v;parts.push({r,amt:v,why:v<raw-1e-9?(v===0?'額度已滿':'達上限'):''});
+  if(r.noNet)voucher+=v;else total+=v;
+  parts.push({r,amt:v,why:v<raw-1e-9?(v===0?'額度已滿':'達上限'):''});
  }
  const fee=twd*(+tool.fee||0)/100;
- return{total,fee,net:total-fee,parts};
+ return{total,voucher,fee,net:total-fee,parts};
+}
+// 把剩餘回饋額度換算成「還能刷多少」（台幣）
+function quotaOf(tool,r,usage,date){
+ const pct=(+r.rate||0)/100;if(!pct)return null;
+ const left=+r.cap?Math.max(0,+r.cap-usedOf(usage,tool,r,date)):Infinity;
+ return{left,spend:left/pct,perTx:+r.capTx?+r.capTx/pct:Infinity,min:+r.min||0,ended:!!(r.until&&date>r.until),notYet:!!(r.from&&date<r.from)};
+}
+const yenOf=(twd,rt,up)=>'¥'+(up?Math.ceil(twd/rt):Math.floor(twd/rt)).toLocaleString('en-US');
+function quotaTxt(q,rt){
+ if(q.ended)return{big:'已結束',sub:''};
+ if(q.notYet)return{big:'未開始',sub:''};
+ if(q.left<=0)return{big:'額度已滿',sub:''};
+ const same=q.min&&q.perTx<Infinity&&q.perTx<=q.min*1.001;
+ const sub=[same?`單筆滿 ${yenOf(q.min,rt,true)} 就拿滿單筆上限，刷更多不會增加`:q.perTx<Infinity?`單筆刷到 ${yenOf(q.perTx,rt)} 就達單筆上限`:'',!same&&q.min?`單筆至少 ${yenOf(q.min,rt,true)}`:'',q.left<Infinity?`剩 ${nt1(q.left)} 回饋`:''].filter(Boolean).join('・');
+ return{big:q.spend===Infinity?'不限金額':yenOf(q.spend,rt),sub:(q.spend<Infinity?`約 ${nt(q.spend)}・`:'')+sub};
 }
 function ledgerCalc(excludeId){
  const usage={},res={};
  const ex=S.expenses.filter(e=>e.id!==excludeId).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
- for(const e of ex){const tool=toolOf(e.tool);if(!tool)continue;res[e.id]=rewardFor(tool,e.amount*rateOf(tripOf(e.tripId)),e.date,e.cat,usage,true)}
+ for(const e of ex){const tool=toolOf(e.tool);if(!tool)continue;res[e.id]=rewardFor(tool,e.amount*rateOf(tripOf(e.tripId)),e.date,e.cat,usage,true,e.source)}
  return{usage,res};
 }
 const TPL=[
@@ -1118,10 +1144,14 @@ const TPL=[
   {id:'ic',label:'交通卡儲值加碼（單筆滿 NT$2,000）',rate:7,min:2000,cap:200,per:'quarter',cats:['trans'],needReg:true,regAt:'2026-12-18T16:00',note:'Apple Pay 儲值 Suica／PASMO／ICOCA，限量'}]},
  {id:'tpl-richart',name:'台新 Richart 卡（台新Pay+ 付 PayPay）',kind:'card',fee:0,verified:false,note:'直接刷實體卡（不經 PayPay）請把手續費改成 1.5%',rules:[
   {id:'pay',label:'Pay著刷',rate:3.8,note:'要切到 Pay著刷並設定台新帳戶自動扣繳，否則 1.3%。實體刷卡可切玩旅刷 3.3%'}]},
- {id:'tpl-pxpay',name:'全支付（付 PayPay）',kind:'pay',fee:0,verified:false,note:'單筆上限低，適合小額分次付',rules:[
+ {id:'tpl-pxpay',tplVer:2,name:'全支付（付 PayPay）',kind:'pay',fee:0,verified:false,note:'點數 1 點＝NT$1；銀行加碼依扣款來源分開計算',
+  sources:['國泰世華信用卡','國泰世華帳戶','將來銀行帳戶','其他卡或帳戶'],rules:[
   {id:'base',label:'日本筆筆回饋',rate:3.5,capTx:35,cap:140,per:'month',note:'另有來源寫單筆 30、每月 120 點'},
   {id:'reg',label:'登錄加碼（單筆滿 NT$3,000）',rate:4,min:3000,capTx:120,cap:120,per:'month',needReg:true,regAt:'',note:'需在 App 先登錄'},
-  {id:'bank',label:'國泰世華／將來帳戶加碼',rate:5,capTx:100,cap:100,per:'week',note:'需連結帳戶，名額依消費順序；12/18–12/20 同一週'}]},
+  {id:'cathaycard',label:'國泰世華信用卡加碼（單筆滿 NT$1,000）',rate:5,min:1000,cap:100,per:'none',via:'國泰世華信用卡',note:'每一波區間最高 100 點，波段日期看 App 詳情；依消費順序贈完為止'},
+  {id:'cathayacct',label:'國泰世華帳戶週週加碼',rate:5,capTx:100,cap:100,per:'week',via:'國泰世華帳戶',until:'2027-01-03',round:true,note:'回饋四捨五入到個位；限量，依消費順序'},
+  {id:'nextacct',label:'將來銀行帳戶週週加碼',rate:5,capTx:100,cap:100,per:'week',via:'將來銀行帳戶',until:'2027-01-03',round:true,note:'回饋四捨五入到個位；限量，依消費順序'},
+  {id:'voucher',label:'日韓消費送返台樂購券',rate:5,noNet:true,note:'是回台灣用的樂購券，不算現金回饋；上限與使用條件看 App'}]},
  {id:'tpl-jko',name:'街口支付（付 PayPay）',kind:'pay',fee:0,verified:false,note:'12 月在日本累積滿 NT$5,000 可抽 100 街口幣',rules:[
   {id:'jp',label:'日本回饋（待查）',rate:0,note:'官方頁寫「週週最高 20%」，請在 App 確認條件後填入回饋率與上限'}]},
  {id:'tpl-easy',name:'悠遊付',kind:'pay',fee:0,verified:false,note:'沒找到日本跨境優惠；國內 12/22–12/31 筆筆 2% 不在旅行期間',rules:[]}
@@ -1133,16 +1163,31 @@ function regTodos(){
  const out=[];for(const t of S.tools)for(const r of t.rules||[])if(r.needReg&&!r.regDone)out.push({t,r});
  return out.sort((a,b)=>(a.r.regAt||'9').localeCompare(b.r.regAt||'9'));
 }
-function toolCard(tool,usage,date){
+function toolCard(tool,usage,date,rt){
  const rules=(tool.rules||[]).map(r=>{
   let cap='';
   if(+r.cap){const used=usedOf(usage,tool,r,date),pct=Math.min(100,used/r.cap*100),full=used>=r.cap-1e-9;
-   cap=`<div class="bud${full?' full':''}"><i style="width:${pct}%"></i></div><small>${PER_SHORT[r.per]||''}已用 ${nt1(used)}／${nt(r.cap)}${full?'・<b class="soon">已達上限</b>':`，剩 ${nt1(r.cap-used)}`}${+r.capTx?`・單筆上限 ${nt(r.capTx)}`:''}</small>`}
+   cap=`<div class="bud${full?' full':''}"><i style="width:${pct}%"></i></div><small>${PER_SHORT[r.per]||(r.per==='none'?'活動期間':'')}已用 ${nt1(used)}／${nt(r.cap)}${full?'・<b class="soon">已達上限</b>':`，剩 ${nt1(r.cap-used)}`}${+r.capTx?`・單筆上限 ${nt(r.capTx)}`:''}</small>`}
   else cap=`<small>${+r.rate>0?'無上限':''}${+r.capTx?`單筆上限 ${nt(r.capTx)}`:''}</small>`;
-  return `<div class="rule"><div class="rt"><span>${esc(r.label||'未命名')}</span><span>${+r.rate||0}%</span></div>${cap}${r.needReg&&!r.regDone?'<small class="soon">尚未登錄，不計回饋</small>':''}${r.note?`<small>${esc(r.note)}</small>`:''}</div>`}).join('');
+  const q=quotaOf(tool,r,usage,date),qt=q&&quotaTxt(q,rt);
+  const meta=[r.via?`限 ${esc(r.via)} 扣款`:'',r.min?`單筆滿 ${nt(r.min)}`:'',r.until?`至 ${esc(r.until)}`:'',r.round?'四捨五入':'',r.noNet?'不算現金回饋':''].filter(Boolean).join('・');
+  return `<div class="rule"><div class="rt"><span>${esc(r.label||'未命名')}</span><span>${+r.rate||0}%</span></div>${meta?`<small>${meta}</small>`:''}${cap}
+   ${qt?`<small><b style="color:var(--ink)">${r.needReg&&!r.regDone?'登錄後':''}還能刷 ${qt.big}</b>${qt.sub?'・'+qt.sub:''}</small>`:''}
+   ${r.needReg&&!r.regDone?'<small class="soon">尚未登錄，不計回饋</small>':''}${r.note?`<small>${esc(r.note)}</small>`:''}</div>`}).join('');
+ const tpl=TPL.find(p=>p.id===tool.id),outdated=tpl&&(tool.tplVer||1)<(tpl.tplVer||1);
  return `<div class="card tool rise"><div class="toolh"><b>${esc(tool.name)}</b><span class="tag">${tool.kind==='card'?'信用卡':'行動支付'}</span>${tool.verified?'':'<span class="tag muse">待確認</span>'}</div>
-  <small class="note">${+tool.fee?`海外手續費 ${tool.fee}%`:'免海外手續費'}${tool.note?'・'+esc(tool.note):''}</small>${rules||'<p class="note" style="margin-top:8px">沒有回饋規則。</p>'}
-  <div class="acts"><button class="ghost" data-tooledit="${tool.id}">編輯</button>${tool.verified?'':`<button class="ghost" data-toolok="${tool.id}">確認無誤</button>`}</div></div>`;
+  <small class="note">${+tool.fee?`海外手續費 ${tool.fee}%`:'免海外手續費'}${tool.sources?.length?'・扣款來源：'+esc(tool.sources.join('、')):''}${tool.note?'・'+esc(tool.note):''}</small>${rules||'<p class="note" style="margin-top:8px">沒有回饋規則。</p>'}
+  <div class="acts">${outdated?`<button class="btn-lil" data-tplup="${tool.id}" style="min-height:40px">範本有更新，套用</button>`:''}<button class="ghost" data-tooledit="${tool.id}">編輯</button>${tool.verified?'':`<button class="ghost" data-toolok="${tool.id}">確認無誤</button>`}</div></div>`;
+}
+// 「還能刷多少」總覽：每條有效規則換算成日圓
+function quotaBoard(usage,date,rt){
+ const rows=[];
+ for(const tool of S.tools)for(const r of tool.rules||[]){if(!(+r.rate>0))continue;const q=quotaOf(tool,r,usage,date);if(!q||q.ended)continue;rows.push({tool,r,q,reg:!r.needReg||r.regDone})}
+ if(!rows.length)return '';
+ rows.sort((a,b)=>(b.reg-a.reg)||(b.r.rate-a.r.rate));
+ return `<div class="sec"><h2>還能刷<em>多少</em></h2><span class="note">${md(date)}・匯率 ${rt}</span></div><div class="card qbox">`+rows.map(({tool,r,q,reg})=>{const t=quotaTxt(q,rt),full=q.left<=0;
+  return `<div class="qrow${reg&&!full?'':' dim'}"><div class="qh"><b>${esc(tool.name.replace(/（.*?）/,''))}${r.via?'・'+esc(r.via):''}</b><span>${r.rate}%</span></div><small>${esc(r.label)}${r.per&&r.per!=='none'&&+r.cap?`（${PER_SHORT[r.per]}）`:''}</small>
+   <div class="qv">${reg?'':'<span class="soon">登錄後</span> '}${t.big}</div>${t.sub?`<small>${t.sub}</small>`:''}</div>`}).join('')+'</div>';
 }
 function renderLedger(){
  const ts=sortedTrips();
@@ -1168,13 +1213,14 @@ function renderLedger(){
    <div class="pstats"><div><b>${nt(reward)}</b><small>支付淨回饋</small></div><div><b>${yen(saved)}</b><small>優惠券省下</small></div><div><b>${yen(tax)}</b><small>免稅消費</small></div></div>
   </div>
   <button class="btn-pri" data-addexp style="width:100%">＋ 記一筆</button>
+  ${quotaBoard(usage,refDate(t),rateOf(t))}
   ${byCat.length?`<div class="sec"><h2>花在<em>哪裡</em></h2></div>${byCat.map(c=>`<div class="cbar"><span class="cl">${ecatIcon(c.k)}${ECATS[c.k].n}</span><span class="ct"><i style="width:${c.v/max*100}%"></i></span><span class="cv">${yen(c.v)}<small>${Math.round(c.v/total*100)}%</small></span></div>`).join('')}`:''}
   <div class="sec"><h2>支付<em>額度</em></h2><span class="note">${md(refDate(t))} 為準</span></div>
-  ${S.tools.map(x=>toolCard(x,usage,refDate(t))).join('')||'<p class="note" style="margin-bottom:10px">還沒有支付工具。載入範本或自己新增，記帳時就能比較哪個回饋最多。</p>'}
+  ${S.tools.map(x=>toolCard(x,usage,refDate(t),rateOf(t))).join('')||'<p class="note" style="margin-bottom:10px">還沒有支付工具。載入範本或自己新增，記帳時就能比較哪個回饋最多。</p>'}
   <div class="btns">${missing?`<button class="btn-lil" id="tplLoad">載入回饋範本（${missing}）</button>`:''}<button class="ghost" data-tooledit="">＋ 新增支付工具</button></div>
   ${Object.keys(days).sort().reverse().map(d=>{const L=days[d].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)),i=diff(t.start,d);
    return `<div class="dayh">${i>=0&&d<=t.end?`Day ${i+1}・`:''}${md(d)}<span>${yen(L.reduce((s,e)=>s+ +e.amount,0))}</span></div>`+L.map(e=>{const r=res[e.id],tl=toolOf(e.tool);
-    return `<button class="exp" data-exp="${e.id}">${ecatIcon(e.cat)}<span class="tx"><b>${esc(e.store||ECATS[e.cat]?.n||'消費')}</b><small>${tl?esc(tl.name):(e.tool?'已刪除的支付工具':'現金')}${e.taxFree?'・免稅':''}${+e.saved?`・券省 ${yen(e.saved)}`:''}${e.note?'・'+esc(e.note):''}</small></span><span class="amt">${yen(e.amount)}${r&&r.net?`<small class="note" style="display:block">${r.net>0?'+':''}${nt1(r.net)}</small>`:''}</span></button>`}).join('')}).join('')}
+    return `<button class="exp" data-exp="${e.id}">${ecatIcon(e.cat)}<span class="tx"><b>${esc(e.store||ECATS[e.cat]?.n||'消費')}</b><small>${tl?esc(tl.name.replace(/（.*?）/,'')):(e.tool?'已刪除的支付工具':'現金')}${e.source?'・'+esc(e.source):''}${r&&r.voucher?`・樂購券 ${nt1(r.voucher)}`:''}${e.taxFree?'・免稅':''}${+e.saved?`・券省 ${yen(e.saved)}`:''}${e.note?'・'+esc(e.note):''}</small></span><span class="amt">${yen(e.amount)}${r&&r.net?`<small class="note" style="display:block">${r.net>0?'+':''}${nt1(r.net)}</small>`:''}</span></button>`}).join('')}).join('')}
   <details class="demo" style="margin-top:18px"><summary style="font-weight:800;min-height:28px">預算、匯率與匯出</summary>
    <form id="lgSet" style="display:grid;gap:10px;margin-top:10px">
     <div class="row2"><label class="fl">預算（日圓）<input id="lgBudget" type="number" inputmode="numeric" min="0" value="${bud||''}" placeholder="例：100000"></label>
@@ -1187,7 +1233,7 @@ function renderLedger(){
 function openExpForm(e,preset={}){
  const ts=sortedTrips();if(!ts.length)return toast('請先新增旅行');
  const t=tripOf(e?.tripId||preset.tripId)||lgTrip();
- ed=e?{...e}:{id:null,tripId:t.id,date:refDate(t),amount:'',cat:preset.cat||'shop',tool:S.lastTool&&toolOf(S.lastTool)?S.lastTool:'',store:preset.store||'',note:'',taxFree:false,couponId:'',saved:''};
+ ed=e?{...e}:{id:null,tripId:t.id,date:refDate(t),amount:'',cat:preset.cat||'shop',tool:S.lastTool&&toolOf(S.lastTool)?S.lastTool:'',source:S.lastTool&&toolOf(S.lastTool)?S.lastSource||'':'',store:preset.store||'',note:'',taxFree:false,couponId:'',saved:''};
  sheetStore=null;openTripId=null;draft=null;
  const cps=S.coupons.filter(c=>t.coupons.includes(c.id)&&(!c.used||c.id===ed.couponId));
  const names=[...new Set(brands().map(short).concat(stores.map(s=>s.name)))];
@@ -1211,11 +1257,12 @@ function expRec(){
  const amt=+$('#eAmt').value||0,t=tripOf($('#eTrip').value)||lgTrip(),twd=amt*rateOf(t),date=$('#eDate').value||refDate(t);
  $('#eTwd').textContent=amt?`≈ ${nt(twd)}（匯率 ${rateOf(t)}）`:'';
  const {usage}=ledgerCalc(ed.id);
- const opts=[{id:'',name:'現金',r:{net:0,total:0,fee:0,parts:[]}}].concat(S.tools.map(x=>({id:x.id,name:x.name,r:rewardFor(x,twd,date,ed.cat,{...usage},false)})));
- if(amt)opts.sort((a,b)=>b.r.net-a.r.net);
+ const opts=[{id:'',src:'',name:'現金',r:{net:0,total:0,voucher:0,fee:0,parts:[]}}];
+ for(const x of S.tools)for(const s of (x.sources&&x.sources.length?x.sources:['']))opts.push({id:x.id,src:s,name:x.name.replace(/（.*?）/,'')+(s?'・'+s:''),r:rewardFor(x,twd,date,ed.cat,{...usage},false,s)});
+ if(amt)opts.sort((a,b)=>b.r.net-a.r.net||b.r.voucher-a.r.voucher);
  const bestNet=amt?opts[0].r.net:0;
  $('#eRec').innerHTML=opts.map(o=>{const why=o.r.parts.filter(p=>p.why).map(p=>`${p.r.label}${p.why}`).join('、');
-  return `<button type="button" class="recb${o.id===ed.tool?' on':''}" data-tool="${o.id}"><b>${esc(o.name)}${amt&&o.r.net===bestNet&&bestNet>0?'<span class="best">最划算</span>':''}<small>${amt?`回饋 ${nt1(o.r.total)}${o.r.fee?`・手續費 −${nt1(o.r.fee)}`:''}`:''}${why?'・'+esc(why):''}</small></b><span class="net">${amt?(o.r.net>=0?'+':'')+nt1(o.r.net):''}</span></button>`}).join('')
+  return `<button type="button" class="recb${o.id===(ed.tool||'')&&o.src===(ed.source||'')?' on':''}" data-tool="${o.id}" data-src="${esc(o.src)}"><b>${esc(o.name)}${amt&&o.r.net===bestNet&&bestNet>0?'<span class="best">最划算</span>':''}<small>${amt?`回饋 ${nt1(o.r.total)}${o.r.voucher?`・另得樂購券 ${nt1(o.r.voucher)}`:''}${o.r.fee?`・手續費 −${nt1(o.r.fee)}`:''}`:''}${why?'・'+esc(why):''}</small></b><span class="net">${amt?(o.r.net>=0?'+':'')+nt1(o.r.net):''}</span></button>`}).join('')
   +(S.tools.length?'':'<p class="note">在記帳頁載入回饋範本或新增支付工具，就能比較哪個最划算。</p>');
 }
 function saveExp(){
@@ -1225,14 +1272,14 @@ function saveExp(){
  if(!DATE.test(ed.date))return toast('請選日期');
  if(isNew){ed.id=uid();ed.createdAt=Date.now();S.expenses.push(ed)}else{const i=S.expenses.findIndex(x=>x.id===ed.id);S.expenses[i]=ed}
  const cp=ed.couponId&&S.coupons.find(c=>c.id===ed.couponId);let note='';if(cp&&!cp.used){cp.used=true;note='，券已標記使用'}
- S.lastTool=ed.tool;lgSel=ed.tripId;
+ S.lastTool=ed.tool;S.lastSource=ed.source||'';lgSel=ed.tripId;
  const id=ed.id;ed=null;closeSheet();all();
  const r=ledgerCalc().res[id];
  toast(`已記 ${yen(amount)}${r&&r.net?`，回饋 ${nt1(r.net)}`:''}${note}`,()=>{S=JSON.parse(snap);save();all()});
 }
 function exportCsv(){
  const t=lgTrip(),{res}=ledgerCalc(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
- const rows=[['日期','類別','店家／項目','金額(JPY)','約台幣','付款方式','回饋(NT$)','手續費(NT$)','免稅','券省下(JPY)','備註']].concat(S.expenses.filter(e=>e.tripId===t.id).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=res[e.id];return [e.date,ECATS[e.cat]?.n||'',e.store,e.amount,Math.round(e.amount*rateOf(t)),toolOf(e.tool)?.name||'現金',r?Math.round(r.total*10)/10:0,r?Math.round(r.fee*10)/10:0,e.taxFree?'是':'',e.saved||'',e.note]}));
+ const rows=[['日期','類別','店家／項目','金額(JPY)','約台幣','付款方式','扣款來源','回饋(NT$)','樂購券(NT$)','手續費(NT$)','免稅','券省下(JPY)','備註']].concat(S.expenses.filter(e=>e.tripId===t.id).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=res[e.id];return [e.date,ECATS[e.cat]?.n||'',e.store,e.amount,Math.round(e.amount*rateOf(t)),toolOf(e.tool)?.name||'現金',e.source||'',r?Math.round(r.total*10)/10:0,r?Math.round(r.voucher*10)/10:0,r?Math.round(r.fee*10)/10:0,e.taxFree?'是':'',e.saved||'',e.note]}));
  const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${t.name}-記帳.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已匯出 CSV')}catch(e){toast('這裡無法下載檔案')}
 }
@@ -1248,12 +1295,16 @@ function renderToolForm(){
   <label class="fl">名稱<input id="tlName" required value="${esc(x.name)}" placeholder="例：富邦 J 卡"></label>
   <div class="row2"><label class="fl">類型<select id="tlKind"><option value="card"${x.kind==='card'?' selected':''}>信用卡</option><option value="pay"${x.kind==='pay'?' selected':''}>行動支付</option></select></label>
   <label class="fl">海外手續費（%）<input id="tlFee" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(x.fee??'')}"></label></div>
+  <label class="fl">扣款來源（行動支付綁的卡或帳戶，用頓號分隔；信用卡可留空）<input id="tlSrc" value="${esc((x.sources||[]).join('、'))}" placeholder="例：國泰世華信用卡、國泰世華帳戶"></label>
   <label class="fl">備註<input id="tlNote" value="${esc(x.note||'')}"></label>
   <h3 style="margin:6px 0 0">回饋規則</h3><p class="note">回饋以台幣計算；點數 1 點視為 NT$1。上限留空代表沒有上限。</p>
   ${x.rules.map((r,i)=>`<div class="rform" data-ri="${i}">
    <label class="fl">規則名稱<input class="rLabel" value="${esc(r.label)}" placeholder="例：實體消費加碼"></label>
    <div class="row3"><label class="fl">回饋 %<input class="rRate" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(r.rate)}"></label><label class="fl">單筆門檻 NT$<input class="rMin" type="number" inputmode="numeric" min="0" value="${esc(r.min)}"></label><label class="fl">單筆上限 NT$<input class="rCapTx" type="number" inputmode="numeric" min="0" value="${esc(r.capTx)}"></label></div>
    <div class="row2"><label class="fl">回饋上限 NT$<input class="rCap" type="number" inputmode="numeric" min="0" value="${esc(r.cap)}"></label><label class="fl">上限計算<select class="rPer">${Object.entries(PER).map(([k,v])=>`<option value="${k}"${(r.per||'none')===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
+   <label class="fl">只限這個扣款來源（留空＝不限）<input class="rVia" list="srcList" value="${esc(r.via||'')}" placeholder="例：國泰世華帳戶"></label>
+   <div class="row2"><label class="fl">活動開始<input class="rFrom" type="date" value="${esc(r.from||'')}"></label><label class="fl">活動結束<input class="rUntil" type="date" value="${esc(r.until||'')}"></label></div>
+   <div class="row2"><label class="tf"><input type="checkbox" class="rRound"${r.round?' checked':''}>回饋四捨五入到個位</label><label class="tf"><input type="checkbox" class="rNoNet"${r.noNet?' checked':''}>不算現金（如樂購券）</label></div>
    <label class="fl">本期已用的回饋 NT$（出發前已用掉的額度）<input class="rUsed" type="number" inputmode="numeric" min="0" value="${esc(r.usedBefore)}"></label>
    <div class="fl">只適用這些類別（都不勾＝全部）<div class="chips">${Object.entries(ECATS).map(([k,v])=>`<label class="tf"><input type="checkbox" class="rCat" value="${k}"${(r.cats||[]).includes(k)?' checked':''}>${v.n}</label>`).join('')}</div></div>
    <div class="row2"><label class="tf"><input type="checkbox" class="rReg"${r.needReg?' checked':''}>需要登錄</label><label class="tf"><input type="checkbox" class="rRegDone"${r.regDone?' checked':''}>已登錄</label></div>
@@ -1261,6 +1312,7 @@ function renderToolForm(){
    <label class="fl">說明<input class="rNote" value="${esc(r.note||'')}"></label>
    <button type="button" class="ghost" data-rdel="${i}" style="justify-self:start">刪除這條規則</button>
   </div>`).join('')}
+  <datalist id="srcList">${(x.sources||[]).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
   <button type="button" class="btn-lil" id="rAdd">＋ 新增規則</button>
   <button class="btn-pri">儲存</button>
   ${x.id?`<button type="button" class="ghost" data-tooldel="${x.id}" style="justify-self:start">刪除這個支付工具</button>`:''}
@@ -1269,9 +1321,11 @@ function renderToolForm(){
 function readToolForm(){
  const x=toolDraft,n=v=>v===''?'':+v;
  x.name=$('#tlName').value.trim();x.kind=$('#tlKind').value;x.fee=n($('#tlFee').value);x.note=$('#tlNote').value.trim();
+ x.sources=$('#tlSrc').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
  x.rules=[...document.querySelectorAll('[data-ri]')].map(el=>{const g=s=>el.querySelector(s),old=x.rules[+el.dataset.ri]||{},per=g('.rPer').value,used=n(g('.rUsed').value);
   return{...old,label:g('.rLabel').value.trim(),rate:n(g('.rRate').value),min:n(g('.rMin').value),capTx:n(g('.rCapTx').value),cap:n(g('.rCap').value),per,
    usedBefore:used,usedBeforeKey:used!==''&&used!==(old.usedBefore??'')||!old.usedBeforeKey?periodKey(per,today()):old.usedBeforeKey,
+   via:g('.rVia').value.trim(),from:g('.rFrom').value,until:g('.rUntil').value,round:g('.rRound').checked,noNet:g('.rNoNet').checked,
    cats:[...el.querySelectorAll('.rCat:checked')].map(c=>c.value),needReg:g('.rReg').checked,regDone:g('.rRegDone').checked,regAt:g('.rRegAt').value,note:g('.rNote').value.trim()}});
 }
 function saveTool(){
@@ -1304,7 +1358,7 @@ function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.cl
 document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 document.body.addEventListener('click',e=>{
- const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv');if(!t)return;
+ const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup]');if(!t)return;
  const ds=t.dataset;
  if(t.id==='museCopy')return museCopy();
  if(t.id==='museRead')return museRead();
@@ -1329,7 +1383,10 @@ document.body.addEventListener('click',e=>{
  if('addexp' in ds){const b=brandOf(ds.brand);return openExpForm(null,{store:ds.store||'',cat:b&&b.cat==='food'?'food':'shop'})}
  if(ds.exp)return openExpForm(S.expenses.find(x=>x.id===ds.exp));
  if(ds.ecat){e.preventDefault();ed.cat=ds.ecat;document.querySelectorAll('[data-ecat]').forEach(c=>c.classList.toggle('on',c===t));expRec();return}
- if('tool' in ds){if(ed){ed.tool=ds.tool;expRec()}return}
+ if('tool' in ds){if(ed){ed.tool=ds.tool;ed.source=ds.src||'';expRec()}return}
+ if(ds.tplup){const i=S.tools.findIndex(x=>x.id===ds.tplup),old=S.tools[i],nw=JSON.parse(JSON.stringify(TPL.find(p=>p.id===ds.tplup)));
+  nw.rules.forEach(r=>{const o=(old.rules||[]).find(x=>x.id===r.id);if(o)Object.assign(r,{regDone:o.regDone,usedBefore:o.usedBefore,usedBeforeKey:o.usedBeforeKey})});
+  S.tools[i]=nw;all();toast('已套用新範本，登錄狀態與本期已用額度已保留',()=>{S.tools[i]=old;all()});return}
  if(ds.delexp){const i=S.expenses.findIndex(x=>x.id===ds.delexp),[x]=S.expenses.splice(i,1);ed=null;closeSheet();all();toast('已刪除這筆',()=>{S.expenses.splice(i,0,x);all()});return}
  if(ds.lgtrip){lgSel=ds.lgtrip;renderLedger();return}
  if(ds.golg){lgSel=ds.golg;closeSheet();showTab('t-ledger');return}
