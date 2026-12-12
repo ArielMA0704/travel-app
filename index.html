@@ -771,14 +771,24 @@ const R=6371e3,RAD=Math.PI/180;
 let stores=[];
 const status=t=>$('#status').textContent=t;
 function getPos(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('no-geo'));const t=setTimeout(()=>no(new Error('timeout')),9000);try{navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:8000,maximumAge:15000})}catch(e){clearTimeout(t);no(e)}})}
+// 公共 Overpass 伺服器可能忙碌或拒絕查詢，依序改用備援伺服器
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 async function overpass(lat,lon){
- const q=`[out:json][timeout:15];(nwr(around:90,${lat},${lon})[name][shop];nwr(around:90,${lat},${lon})[name][amenity~"^(restaurant|cafe|fast_food|pharmacy)$"];);out center 60;`;
- const ac=new AbortController();const t=setTimeout(()=>ac.abort(),14000);
- const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
- clearTimeout(t);if(!r.ok)throw new Error('overpass '+r.status);
- const j=await r.json();
+ const q=`[out:json][timeout:15];(nwr(around:90,${lat},${lon})[name][shop];nwr(around:90,${lat},${lon})[name][amenity~"^(restaurant|cafe|fast_food|pharmacy)$"];);out center 250;`;
+ let j,last;
+ for(const url of OVERPASS){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
+  try{
+   const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const x=await r.json();
+   if(!Array.isArray(x.elements))throw new Error(x.error||x.remark||'格式不符');
+   j=x;break;
+  }catch(e){last=e}finally{clearTimeout(t)}
+ }
+ if(!j)throw last||new Error('overpass');
  return j.elements.map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
-  return{name:e.tags.name,tags:e.tags,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).sort((a,b)=>a.d-b.d).slice(0,12);
+  return{name:e.tags.name,tags:e.tags,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).sort((a,b)=>a.d-b.d);
 }
 async function locate(){
  const go=$('#go');go.disabled=true;$('#demoBox').hidden=true;status('取得位置中…');
@@ -801,6 +811,8 @@ function useDemo(k){
 }
 function finish(acc){
  stores.forEach(s=>Object.assign(s,match(s.tags)));
+ // 最近 12 間，加上範圍內所有認得的品牌店（連鎖店才有券可比對），最多 20 間
+ stores=stores.filter((s,i)=>i<12||s.brand).slice(0,20);
  renderStores();
  const n=stores[0];
  if(!n){status('附近 90m 內沒找到店鋪，可以手動選品牌');return}
