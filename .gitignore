@@ -1,0 +1,4 @@
+# 個人資料（行程、備份檔）不上傳到公開儲存庫
+private/
+*.backup.json
+trip-coupon-backup-*.json

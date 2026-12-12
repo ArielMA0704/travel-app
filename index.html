@@ -208,7 +208,7 @@ form .btn-pri{width:100%}
 .x{color:var(--mut);font-size:22px;width:40px;height:40px;flex:none}
 
 /* 底部導覽 */
-nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(100% - 24px,420px);background:var(--ink);border-radius:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:5;box-shadow:0 10px 30px rgb(0 0 0/.2)}
+nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(100% - 24px,440px);background:var(--ink);border-radius:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;z-index:5;box-shadow:0 10px 30px rgb(0 0 0/.2)}
 nav.bar button{min-height:52px;border-radius:20px;color:#ffffffa8;font-size:12px;font-weight:700;display:grid;place-items:center;align-content:center;gap:2px}
 nav.bar button .i{width:22px;height:22px}
 nav.bar button.on{background:var(--paper);color:var(--ink)}
@@ -287,6 +287,61 @@ nav.bar button.on{background:var(--paper);color:var(--ink)}
 .bkprev{background:#fff;border-radius:14px;padding:12px;box-shadow:0 0 0 1.5px var(--line)}
 .bkprev ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 a.ghost{text-decoration:none;color:inherit}
+
+/* 記帳 */
+#t-ledger{--acc:var(--coral)}
+.lgsum{padding:20px 16px 14px;margin:6px 0 14px}
+.lgsum .cd b{font-size:clamp(44px,13vw,60px)}
+.lgsum .sub{font-size:14px;color:var(--ink-soft)}
+.bud{height:10px;border-radius:5px;background:#F1E4DC;overflow:hidden;margin:14px 0 6px}
+.bud i{display:block;height:100%;border-radius:4px;background:var(--sage)}
+.bud.over i{background:var(--coral)}
+.budtx{font-size:13px;color:var(--ink-soft)}
+.lgsum .pstats{margin-top:14px}
+.lgsum .pstats b{font-size:17px}
+.cbar{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:12px;font-size:14px}
+.cl{display:flex;align-items:center;gap:6px;font-weight:700}
+.cl .eico{width:26px;height:26px;border-radius:8px}.cl .eico .i{width:16px;height:16px}
+.ct{height:10px;background:#F1E4DC;border-radius:4px;overflow:hidden}
+.ct i{display:block;height:100%;background:var(--acc);border-radius:4px;min-width:4px}
+.cv{text-align:right;font-weight:800;min-width:78px}.cv small{display:block;font-size:11.5px;color:var(--mut);font-weight:700}
+.dayh{display:flex;justify-content:space-between;gap:8px;margin:20px 2px 8px;font-weight:800;font-size:14px}.dayh span{color:var(--mut)}
+.exp{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--paper);padding:10px 12px;border-radius:16px;margin-bottom:8px;box-shadow:0 2px 8px rgb(80 40 30/.05)}
+.eico{width:38px;height:38px;border-radius:12px;background:var(--c);display:grid;place-items:center;flex:none}
+.exp .tx{flex:1}.exp b{display:block;font-size:15px}.exp small{display:block;font-size:12.5px;color:var(--mut)}
+.amt{font-weight:800;font-size:16px;white-space:nowrap;text-align:right}.amt small{font-weight:600}
+.amtin{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:2px 14px}
+.amtin span{font:600 30px var(--serif);font-style:italic;color:var(--acc)}
+.amtin input{border:0;font-size:32px;font-weight:800;min-height:58px;padding:0;background:transparent}
+.amtin input:focus{outline:none}.amtin:focus-within{box-shadow:0 0 0 3px var(--sky)}
+.chip .i{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.tf{display:flex!important;flex-direction:row;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--ink)!important}
+.tf input{width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--ink)}
+.lgrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tool{padding:14px;margin-bottom:12px}
+.toolh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolh b{font-size:16px;margin-right:auto}
+.rule{border-top:1.5px dashed var(--line);padding-top:10px;margin-top:10px}
+.rule .rt{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+.rule .rt span:last-child{white-space:nowrap}
+.rule small{display:block;font-size:12.5px;color:var(--mut)}
+.rule .bud{margin:6px 0 4px;height:8px}
+.rule .bud.full i{background:var(--coral)}
+.todo{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 0 0 1.5px var(--tape-pink)}
+.todo p{flex:1;font-size:13.5px;font-weight:700}
+.todo small{display:block;font-weight:500;color:var(--mut)}
+.todo.open{box-shadow:0 0 0 2px var(--coral)}
+.rec{display:grid;gap:6px}
+.recb{display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 0 0 1.5px var(--line)}
+.recb.on{box-shadow:0 0 0 2.5px var(--ink)}
+.recb b{flex:1;font-size:14px}
+.recb small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.recb .net{font-weight:800;white-space:nowrap}
+.recb .best{font-size:11px;font-weight:800;background:var(--tape-yellow);border-radius:6px;padding:1px 6px;margin-left:6px}
+.rform{background:#fff;border-radius:14px;padding:12px;display:grid;gap:10px;box-shadow:0 0 0 1.5px var(--line)}
+.rform .chips{gap:6px}
+.rform .tf{font-size:13px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tag.muse{background:var(--tape-lilac);color:var(--plum)}
 .ms-err{display:block;color:var(--coral);font-size:13px;font-weight:700}
 .danger{background:var(--coral)!important;color:#fff!important;border-color:var(--coral)!important}
@@ -303,7 +358,10 @@ a.ghost{text-decoration:none;color:inherit}
  <symbol id="i-loc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></g></symbol>
  <symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></g></symbol>
  <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></g></symbol>
- <symbol id="c-drug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 8.4l5 7.2"/></g></symbol>
+ <symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M6 6l9-3 1 3"/></g></symbol>
+ <symbol id="e-train" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8 21l2-4M16 21l-2-4"/><path d="M9 13.5h.01M15 13.5h.01" stroke-width="2.6"/></g></symbol>
+ <symbol id="e-bed" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V6M3 14h18v5M21 14a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="11" r="1.6"/></g></symbol>
+ <symbol id="c-drug"viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 8.4l5 7.2"/></g></symbol>
  <symbol id="c-disc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8.5" r="1.5"/></g></symbol>
  <symbol id="c-elec" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/></g></symbol>
  <symbol id="c-life" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></g></symbol>
@@ -390,6 +448,12 @@ a.ghost{text-decoration:none;color:inherit}
   </details>
  </div></section>
 
+ <section class="tab" id="t-ledger"><div class="wrap">
+  <header class="top"><p class="kick" id="lgKick">旅行記帳</p><h1>旅行<em>記帳</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
+  <div class="chips" id="lgTrips"></div>
+  <div id="lgBody"></div>
+ </div></section>
+
  <section class="tab" id="t-cp"><div class="wrap">
   <header class="top"><p class="kick" id="cpCount"></p><h1>我的<em>優惠券</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
   <details class="addbox"><summary>＋ 新增優惠券</summary>
@@ -434,6 +498,7 @@ a.ghost{text-decoration:none;color:inherit}
 <nav class="bar" aria-label="主要頁面">
  <button class="on" data-t="t-home"><svg class="i"><use href="#i-plane"/></svg>旅行</button>
  <button data-t="t-here"><svg class="i"><use href="#i-loc"/></svg>到店</button>
+ <button data-t="t-ledger"><svg class="i"><use href="#i-wallet"/></svg>記帳</button>
  <button data-t="t-cp"><svg class="i"><use href="#i-ticket"/></svg>優惠券</button>
  <button data-t="t-wish"><svg class="i"><use href="#i-list"/></svg>想買</button>
 </nav>
@@ -507,8 +572,8 @@ const seed=()=>({brands:[],trips:[],coupons:[
  wishes:[{id:uid(),text:'合利他命 EX Plus',target:'cat:drug',done:false},{id:uid(),text:'Lion 眼藥水',target:'cat:drug',done:false},{id:uid(),text:'Kit Kat 抹茶口味（大包裝）',target:'donki',done:false},{id:uid(),text:'行動電源 10000mAh',target:'cat:elec',done:false}]});
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.coupons)S=seed();
-S.trips=S.trips||[];S.brands=S.brands||[];S.wishes=S.wishes||[];
-const SCHEMA=1;S.v=SCHEMA;
+S.trips=S.trips||[];S.brands=S.brands||[];S.wishes=S.wishes||[];S.expenses=S.expenses||[];S.tools=S.tools||[];
+const SCHEMA=2;S.v=SCHEMA;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('手機空間不足，這次沒存進去（截圖太大？）');return false}};
 
 const brands=()=>BRANDS.concat(S.brands);
@@ -653,7 +718,9 @@ function recap(t,mine,days){
  days.forEach(d=>brandsIn(d.label+' '+d.text).forEach(b=>shops.add(b.id)));
  return `<div class="post rise"><div class="pimg">${art(t.dest)}<span class="stamp">${esc(t.dest[0]||'JAPAN')}<br>${md(t.start)}</span></div>
   <h3 class="ptitle">${esc(t.name)}</h3><p class="hand">${total} 天的購物小旅行・${md(t.start)}–${md(t.end)}</p>
-  <div class="pstats"><div><b>${total}</b><small>天</small></div><div><b>${shops.size}</b><small>間店</small></div><div><b>${used}/${mine.length}</b><small>券已使用</small></div></div></div>
+  <div class="pstats"><div><b>${total}</b><small>天</small></div><div><b>${shops.size}</b><small>間店</small></div><div><b>${used}/${mine.length}</b><small>券已使用</small></div></div>
+  ${(()=>{const ex=S.expenses.filter(e=>e.tripId===t.id);if(!ex.length)return '';const {res}=ledgerCalc(),sum=ex.reduce((s,e)=>s+ +e.amount,0),sv=ex.reduce((s,e)=>s+(+e.saved||0),0),rw=ex.reduce((s,e)=>s+(res[e.id]?.net||0),0);
+   return `<div class="pstats"><div><b>${yen(sum)}</b><small>總花費</small></div><div><b>${yen(sv)}</b><small>券省下</small></div><div><b>${nt(rw)}</b><small>支付回饋</small></div></div>`})()}</div>
   <p class="note" style="text-align:center;margin-top:8px">截圖就能分享這張明信片</p>`;
 }
 function openTrip(id){
@@ -666,6 +733,7 @@ function openTrip(id){
  $('#pane').innerHTML=`<div class="ph"><span class="thumb">${art(t.dest)}</span><div class="phx"><p class="kick">${st.txt}</p><h2>${esc(t.name)}</h2><p>${esc(t.dest.join('、'))}・${md(t.start)}–${md(t.end)}</p></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
  <div class="pb">
   ${st.k==='past'?recap(t,mine,days):''}
+  ${(()=>{const ex=S.expenses.filter(e=>e.tripId===t.id),sum=ex.reduce((s,e)=>s+ +e.amount,0);return `<div class="bkb" style="background:var(--paper);margin-top:4px"><p>${ex.length?`已記 ${ex.length} 筆，共 ${yen(sum)}（≈ ${nt(sum*rateOf(t))}）`:'這趟還沒有記帳'}</p><button class="ghost" data-golg="${t.id}">看記帳</button></div>`})()}
   <h3>這趟的<em>優惠券</em>（${mine.length}）</h3>
   ${mine.length?mine.map(c=>cpCard(c,true,t.why?.[c.id],t.id)).join(''):'<div class="empty" style="padding:10px">還沒有放進優惠券。</div>'}
   ${more.length?`<h3>還可以<em>加入</em>（${more.length}）</h3>`+more.map((s,i)=>`<div class="sg"><span style="flex:1"><b>${esc(short(brandOf(s.brand)))}：${esc(s.title)}</b><span class="why">${esc(s.why)}</span></span><button class="ghost" data-addsg="${i}">加入</button></div>`).join(''):''}
@@ -776,7 +844,7 @@ let sheetStore=null;
 function openSheet(s){
  sheetStore=s;openTripId=null;draft=null;const h=hits(s.brand,s.cat);
  $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${s.d!=null?'距離約 '+s.d+'m':'出示優惠'}</p><h2>${esc(s.name)}</h2><div class="stks">${stk(s.brand,s.cat)}</div></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
- <div class="pb"><h3>可以用的<em>優惠券</em>（${h.cps.length}）</h3>${h.cps.length?h.cps.map(c=>cpCard(c,true)).join(''):`<div class="empty" style="padding:10px">${s.brand?'這個品牌還沒有存券。':'這間店沒對應到品牌，可在「優惠券」頁新增自訂品牌。'}</div>`}
+ <div class="pb"><button class="btn-lil" data-addexp data-store="${esc(s.name)}" data-brand="${esc(s.brand?.id||'')}" style="width:100%;margin-top:4px">＋ 在這裡記一筆</button><h3>可以用的<em>優惠券</em>（${h.cps.length}）</h3>${h.cps.length?h.cps.map(c=>cpCard(c,true)).join(''):`<div class="empty" style="padding:10px">${s.brand?'這個品牌還沒有存券。':'這間店沒對應到品牌，可在「優惠券」頁新增自訂品牌。'}</div>`}
  <h3>別忘了<em>買</em>（${h.ws.length}）</h3>${h.ws.length?`<div class="nb">${h.ws.map(wRow).join('')}</div>`:'<div class="empty" style="padding:10px">清單裡沒有要在這裡買的東西。</div>'}</div>`;
  $('#sheet').classList.add('on');$('#pane').scrollTop=0;qrs();
 }
@@ -800,7 +868,7 @@ function renderW(){
  $('#wList').innerHTML=L.length?L.map(wRow).join(''):'<div class="empty">清單是空的。</div>';
  $('#wCount').textContent=`${S.wishes.filter(w=>!w.done).length} 項未買`;
 }
-function all(){save();renderHome();renderCp();renderW();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
+function all(){save();renderHome();renderCp();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
 
 let undo=null,tt;
 function toast(msg,fn){$('#toastMsg').textContent=msg;undo=fn||null;$('#toastUndo').style.display=fn?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
@@ -816,7 +884,7 @@ function demoTrip(){
 }
 
 /* ---------- 資料備份（v2） ---------- */
-const DATA_KEYS=['trips','coupons','wishes','brands'];
+const DATA_KEYS=['trips','coupons','wishes','brands','expenses','tools'];
 function backupDue(){
  if(!S.trips.length)return '';
  if(S.backupSnooze&&S.backupSnooze>today())return '';
@@ -871,7 +939,7 @@ function parseBackup(txt){
  let j;try{j=JSON.parse(String(txt).trim())}catch(e){throw new Error('讀不懂這個內容，不是有效的備份檔。')}
  if(!j||j.app!=='trip-coupon'||typeof j.data!=='object')throw new Error('這不是旅行手帳的備份檔。');
  if((+j.schemaVersion||0)>SCHEMA)throw new Error('這份備份來自較新的版本，請先更新 App 再匯入。');
- const ok={trips:t=>t&&t.id&&t.name&&t.start&&t.end&&Array.isArray(t.dest)&&Array.isArray(t.coupons),coupons:c=>c&&c.id&&c.brand&&c.title,wishes:w=>w&&w.id&&w.text&&w.target,brands:b=>b&&b.id&&b.name&&Array.isArray(b.keys)};
+ const ok={trips:t=>t&&t.id&&t.name&&t.start&&t.end&&Array.isArray(t.dest)&&Array.isArray(t.coupons),coupons:c=>c&&c.id&&c.brand&&c.title,wishes:w=>w&&w.id&&w.text&&w.target,brands:b=>b&&b.id&&b.name&&Array.isArray(b.keys),expenses:e=>e&&e.id&&e.tripId&&DATE.test(e.date)&&+e.amount>0,tools:t=>t&&t.id&&t.name&&Array.isArray(t.rules)};
  const data={};let skip=0;
  for(const k of DATA_KEYS){const arr=Array.isArray(j.data[k])?j.data[k]:[];data[k]=arr.filter(ok[k]);skip+=arr.length-data[k].length}
  data.trips.forEach(t=>{t.text=t.text||'';t.why=t.why||{}});
@@ -881,7 +949,7 @@ function showImport(txt){
  confirmReplace=false;
  try{pendingImport=parseBackup(txt)}catch(e){pendingImport=null;$('#bkPrev').innerHTML=`<div class="bkprev"><b class="soon">${esc(e.message)}</b></div>`;return}
  const d=pendingImport.data;
- $('#bkPrev').innerHTML=`<div class="bkprev"><b>備份內容${pendingImport.at?'（'+esc(pendingImport.at.slice(0,10))+'）':''}</b><ul><li>${d.trips.length} 趟旅行</li><li>${d.coupons.length} 張優惠券</li><li>${d.wishes.length} 項想買清單</li><li>${d.brands.length} 個自訂品牌</li></ul>${pendingImport.skip?`<p class="note" style="margin-top:6px">有 ${pendingImport.skip} 筆格式不完整，會略過。</p>`:''}
+ $('#bkPrev').innerHTML=`<div class="bkprev"><b>備份內容${pendingImport.at?'（'+esc(pendingImport.at.slice(0,10))+'）':''}</b><ul><li>${d.trips.length} 趟旅行</li><li>${d.coupons.length} 張優惠券</li><li>${d.wishes.length} 項想買清單</li><li>${d.brands.length} 個自訂品牌</li><li>${d.expenses.length} 筆記帳</li><li>${d.tools.length} 個支付工具</li></ul>${pendingImport.skip?`<p class="note" style="margin-top:6px">有 ${pendingImport.skip} 筆格式不完整，會略過。</p>`:''}
   <div class="btns" style="margin-top:12px"><button class="btn-pri" id="bkMerge">合併</button><button class="ghost" id="bkReplace" style="min-height:50px">覆蓋全部</button></div>
   <p class="note" style="margin-top:8px">合併：保留手機上現有資料，只加入備份裡沒有的。覆蓋：手機上的資料會被備份取代。</p></div>`;
 }
@@ -989,6 +1057,218 @@ function museAdd(){
  toast(`已加入 ${picks.length} 張 Muse 找到的券`,()=>{S=JSON.parse(snap);save();fillSelects();all()});
 }
 
+/* ---------- 記帳與支付回饋（v4） ---------- */
+const ECATS={shop:{n:'購物',i:'c-disc',c:'#F7E3A1'},food:{n:'餐飲',i:'c-food',c:'#FAD7B5'},trans:{n:'交通',i:'e-train',c:'#CFE0FA'},stay:{n:'住宿',i:'e-bed',c:'#E3D6F3'},fun:{n:'門票娛樂',i:'i-ticket',c:'#F6C9C4'},other:{n:'其他',i:'c-other',c:'#E9E2DE'}};
+const PER={none:'整段期間',week:'每週（週一起算）',month:'每月',quarter:'每季'};
+const PER_SHORT={none:'',week:'本週',month:'本月',quarter:'本季'};
+const DEF_RATE=0.21;
+const yen=n=>'¥'+Math.round(+n||0).toLocaleString('en-US');
+const nt=n=>'NT$'+Math.round(+n||0).toLocaleString('en-US');
+const nt1=n=>'NT$'+(Math.round((+n||0)*10)/10).toLocaleString('en-US');
+const rateOf=t=>+(t&&t.rate)||DEF_RATE;
+const tripOf=id=>S.trips.find(t=>t.id===id);
+const toolOf=id=>S.tools.find(t=>t.id===id);
+const ecatIcon=k=>{const c=ECATS[k]||ECATS.other;return `<span class="eico" style="--c:${c.c}">${ico(c.i)}</span>`};
+function periodKey(per,date){
+ if(per==='week'){const d=D(date);return 'w'+addDays(date,-((d.getDay()+6)%7))}
+ if(per==='month')return date.slice(0,7);
+ if(per==='quarter')return date.slice(0,4)+'Q'+(Math.floor((+date.slice(5,7)-1)/3)+1);
+ return 'all';
+}
+const capKey=(tool,r,date)=>tool.id+'|'+r.id+'|'+periodKey(r.per||'none',date);
+const usedOf=(usage,tool,r,date)=>{const k=capKey(tool,r,date);return k in usage?usage[k]:(r.usedBeforeKey&&r.usedBeforeKey===periodKey(r.per||'none',date)?+r.usedBefore||0:0)};
+// 計算一筆消費在某支付工具能拿到的回饋；commit=true 會累計到額度
+function rewardFor(tool,twd,date,cat,usage,commit){
+ let total=0;const parts=[];
+ for(const r of tool.rules||[]){
+  if(!(+r.rate>0))continue;
+  if(r.cats&&r.cats.length&&!r.cats.includes(cat))continue;
+  if(r.needReg&&!r.regDone){parts.push({r,amt:0,why:'未登錄'});continue}
+  if(+r.min&&twd<+r.min){parts.push({r,amt:0,why:`未滿 ${nt(r.min)}`});continue}
+  const raw=twd*r.rate/100;let v=raw;
+  if(+r.capTx)v=Math.min(v,+r.capTx);
+  if(+r.cap){const used=usedOf(usage,tool,r,date),left=Math.max(0,+r.cap-used);v=Math.min(v,left);if(commit)usage[capKey(tool,r,date)]=used+v}
+  total+=v;parts.push({r,amt:v,why:v<raw-1e-9?(v===0?'額度已滿':'達上限'):''});
+ }
+ const fee=twd*(+tool.fee||0)/100;
+ return{total,fee,net:total-fee,parts};
+}
+function ledgerCalc(excludeId){
+ const usage={},res={};
+ const ex=S.expenses.filter(e=>e.id!==excludeId).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+ for(const e of ex){const tool=toolOf(e.tool);if(!tool)continue;res[e.id]=rewardFor(tool,e.amount*rateOf(tripOf(e.tripId)),e.date,e.cat,usage,true)}
+ return{usage,res};
+}
+const TPL=[
+ {id:'tpl-fubonj',name:'富邦 J 卡',kind:'card',fee:1.5,verified:false,note:'回饋與登錄名額以富邦官網為準',rules:[
+  {id:'base',label:'日韓泰一般消費',rate:3,note:'需設定電子帳單或富邦帳戶自動扣繳，否則 0.5%'},
+  {id:'phys',label:'實體消費加碼（單筆滿 NT$1,000）',rate:3,min:1000,cap:1000,per:'quarter',cats:['shop','food','stay','fun','other'],needReg:true,regAt:'2026-12-20T16:00',note:'每月 20 日 16:00 開放登錄，限量。10–11 月已用的加碼請填在「本期已用」'},
+  {id:'ic',label:'交通卡儲值加碼（單筆滿 NT$2,000）',rate:7,min:2000,cap:200,per:'quarter',cats:['trans'],needReg:true,regAt:'2026-12-18T16:00',note:'Apple Pay 儲值 Suica／PASMO／ICOCA，限量'}]},
+ {id:'tpl-richart',name:'台新 Richart 卡（台新Pay+ 付 PayPay）',kind:'card',fee:0,verified:false,note:'直接刷實體卡（不經 PayPay）請把手續費改成 1.5%',rules:[
+  {id:'pay',label:'Pay著刷',rate:3.8,note:'要切到 Pay著刷並設定台新帳戶自動扣繳，否則 1.3%。實體刷卡可切玩旅刷 3.3%'}]},
+ {id:'tpl-pxpay',name:'全支付（付 PayPay）',kind:'pay',fee:0,verified:false,note:'單筆上限低，適合小額分次付',rules:[
+  {id:'base',label:'日本筆筆回饋',rate:3.5,capTx:35,cap:140,per:'month',note:'另有來源寫單筆 30、每月 120 點'},
+  {id:'reg',label:'登錄加碼（單筆滿 NT$3,000）',rate:4,min:3000,capTx:120,cap:120,per:'month',needReg:true,regAt:'',note:'需在 App 先登錄'},
+  {id:'bank',label:'國泰世華／將來帳戶加碼',rate:5,capTx:100,cap:100,per:'week',note:'需連結帳戶，名額依消費順序；12/18–12/20 同一週'}]},
+ {id:'tpl-jko',name:'街口支付（付 PayPay）',kind:'pay',fee:0,verified:false,note:'12 月在日本累積滿 NT$5,000 可抽 100 街口幣',rules:[
+  {id:'jp',label:'日本回饋（待查）',rate:0,note:'官方頁寫「週週最高 20%」，請在 App 確認條件後填入回饋率與上限'}]},
+ {id:'tpl-easy',name:'悠遊付',kind:'pay',fee:0,verified:false,note:'沒找到日本跨境優惠；國內 12/22–12/31 筆筆 2% 不在旅行期間',rules:[]}
+];
+let lgSel=null,ed=null,toolDraft=null;
+const lgTrip=()=>tripOf(lgSel)||sortedTrips()[0];
+const refDate=t=>{const n=today();return n<t.start?t.start:n>t.end?t.end:n};
+function regTodos(){
+ const out=[];for(const t of S.tools)for(const r of t.rules||[])if(r.needReg&&!r.regDone)out.push({t,r});
+ return out.sort((a,b)=>(a.r.regAt||'9').localeCompare(b.r.regAt||'9'));
+}
+function toolCard(tool,usage,date){
+ const rules=(tool.rules||[]).map(r=>{
+  let cap='';
+  if(+r.cap){const used=usedOf(usage,tool,r,date),pct=Math.min(100,used/r.cap*100),full=used>=r.cap-1e-9;
+   cap=`<div class="bud${full?' full':''}"><i style="width:${pct}%"></i></div><small>${PER_SHORT[r.per]||''}已用 ${nt1(used)}／${nt(r.cap)}${full?'・<b class="soon">已達上限</b>':`，剩 ${nt1(r.cap-used)}`}${+r.capTx?`・單筆上限 ${nt(r.capTx)}`:''}</small>`}
+  else cap=`<small>${+r.rate>0?'無上限':''}${+r.capTx?`單筆上限 ${nt(r.capTx)}`:''}</small>`;
+  return `<div class="rule"><div class="rt"><span>${esc(r.label||'未命名')}</span><span>${+r.rate||0}%</span></div>${cap}${r.needReg&&!r.regDone?'<small class="soon">尚未登錄，不計回饋</small>':''}${r.note?`<small>${esc(r.note)}</small>`:''}</div>`}).join('');
+ return `<div class="card tool rise"><div class="toolh"><b>${esc(tool.name)}</b><span class="tag">${tool.kind==='card'?'信用卡':'行動支付'}</span>${tool.verified?'':'<span class="tag muse">待確認</span>'}</div>
+  <small class="note">${+tool.fee?`海外手續費 ${tool.fee}%`:'免海外手續費'}${tool.note?'・'+esc(tool.note):''}</small>${rules||'<p class="note" style="margin-top:8px">沒有回饋規則。</p>'}
+  <div class="acts"><button class="ghost" data-tooledit="${tool.id}">編輯</button>${tool.verified?'':`<button class="ghost" data-toolok="${tool.id}">確認無誤</button>`}</div></div>`;
+}
+function renderLedger(){
+ const ts=sortedTrips();
+ if(!ts.length){$('#lgTrips').innerHTML='';$('#lgBody').innerHTML=`<div class="card hello"><p>先新增一趟旅行，才能開始記帳。</p><div class="btns"><button class="btn-pri" data-newtrip>新增旅行 ${ico('i-arrow')}</button></div></div>`;return}
+ const t=lgTrip();lgSel=t.id;
+ $('#lgTrips').innerHTML=ts.length>1?ts.map(x=>`<button class="chip${x.id===t.id?' on':''}" data-lgtrip="${x.id}">${esc(x.name)}</button>`).join(''):'';
+ const ex=S.expenses.filter(e=>e.tripId===t.id),{usage,res}=ledgerCalc();
+ const total=ex.reduce((s,e)=>s+ +e.amount,0),saved=ex.reduce((s,e)=>s+(+e.saved||0),0),tax=ex.filter(e=>e.taxFree).reduce((s,e)=>s+ +e.amount,0);
+ const reward=ex.reduce((s,e)=>s+(res[e.id]?.net||0),0);
+ const bud=+t.budget,over=bud&&total>bud;
+ const todos=regTodos(),nowIso=new Date().toISOString().slice(0,16);
+ const byCat=Object.keys(ECATS).map(k=>({k,v:ex.filter(e=>e.cat===k).reduce((s,e)=>s+ +e.amount,0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+ const max=byCat[0]?.v||1;
+ const days={};ex.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
+ const missing=TPL.filter(p=>!S.tools.some(x=>x.id===p.id)).length;
+ $('#lgBody').innerHTML=`
+  ${todos.length?`<div class="sec" style="margin-top:4px"><h2>要<em>登錄</em>的活動</h2></div>${todos.map(({t:tl,r})=>{const open=r.regAt&&r.regAt<=nowIso;return `<div class="todo${open?' open':''}"><p>${esc(tl.name)}・${esc(r.label)}<small>${r.regAt?(open?'已開放登錄：':'開放登錄：')+esc(r.regAt.replace('T',' ')):'登錄時間請看 App'}</small></p><button class="ghost" data-regdone="${tl.id}|${r.id}">已登錄</button></div>`}).join('')}`:''}
+  <div class="card lgsum tape rise" style="--tp:var(--tape-yellow)">
+   <p class="kick">${esc(t.name)}・${md(t.start)}–${md(t.end)}</p>
+   <div class="cd"><b>${yen(total)}</b></div>
+   <p class="sub">≈ ${nt(total*rateOf(t))}・${ex.length} 筆</p>
+   ${bud?`<div class="bud${over?' over':''}"><i style="width:${Math.min(100,total/bud*100)}%"></i></div><p class="budtx">${over?`<b class="soon">超出預算 ${yen(total-bud)}</b>`:`預算 ${yen(bud)}，還剩 ${yen(bud-total)}`}</p>`:''}
+   <div class="pstats"><div><b>${nt(reward)}</b><small>支付淨回饋</small></div><div><b>${yen(saved)}</b><small>優惠券省下</small></div><div><b>${yen(tax)}</b><small>免稅消費</small></div></div>
+  </div>
+  <button class="btn-pri" data-addexp style="width:100%">＋ 記一筆</button>
+  ${byCat.length?`<div class="sec"><h2>花在<em>哪裡</em></h2></div>${byCat.map(c=>`<div class="cbar"><span class="cl">${ecatIcon(c.k)}${ECATS[c.k].n}</span><span class="ct"><i style="width:${c.v/max*100}%"></i></span><span class="cv">${yen(c.v)}<small>${Math.round(c.v/total*100)}%</small></span></div>`).join('')}`:''}
+  <div class="sec"><h2>支付<em>額度</em></h2><span class="note">${md(refDate(t))} 為準</span></div>
+  ${S.tools.map(x=>toolCard(x,usage,refDate(t))).join('')||'<p class="note" style="margin-bottom:10px">還沒有支付工具。載入範本或自己新增，記帳時就能比較哪個回饋最多。</p>'}
+  <div class="btns">${missing?`<button class="btn-lil" id="tplLoad">載入回饋範本（${missing}）</button>`:''}<button class="ghost" data-tooledit="">＋ 新增支付工具</button></div>
+  ${Object.keys(days).sort().reverse().map(d=>{const L=days[d].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)),i=diff(t.start,d);
+   return `<div class="dayh">${i>=0&&d<=t.end?`Day ${i+1}・`:''}${md(d)}<span>${yen(L.reduce((s,e)=>s+ +e.amount,0))}</span></div>`+L.map(e=>{const r=res[e.id],tl=toolOf(e.tool);
+    return `<button class="exp" data-exp="${e.id}">${ecatIcon(e.cat)}<span class="tx"><b>${esc(e.store||ECATS[e.cat]?.n||'消費')}</b><small>${tl?esc(tl.name):(e.tool?'已刪除的支付工具':'現金')}${e.taxFree?'・免稅':''}${+e.saved?`・券省 ${yen(e.saved)}`:''}${e.note?'・'+esc(e.note):''}</small></span><span class="amt">${yen(e.amount)}${r&&r.net?`<small class="note" style="display:block">${r.net>0?'+':''}${nt1(r.net)}</small>`:''}</span></button>`}).join('')}).join('')}
+  <details class="demo" style="margin-top:18px"><summary style="font-weight:800;min-height:28px">預算、匯率與匯出</summary>
+   <form id="lgSet" style="display:grid;gap:10px;margin-top:10px">
+    <div class="row2"><label class="fl">預算（日圓）<input id="lgBudget" type="number" inputmode="numeric" min="0" value="${bud||''}" placeholder="例：100000"></label>
+    <label class="fl">匯率（1 日圓＝台幣）<input id="lgRate" type="number" inputmode="decimal" step="0.0001" min="0" value="${rateOf(t)}"></label></div>
+    <p class="note">預設 ${DEF_RATE} 只是估算，請改成實際刷卡或換匯的匯率。</p>
+    <div class="btns"><button class="btn-pri">儲存</button><button type="button" class="ghost" id="lgCsv">匯出 CSV</button></div>
+   </form>
+  </details>`;
+}
+function openExpForm(e,preset={}){
+ const ts=sortedTrips();if(!ts.length)return toast('請先新增旅行');
+ const t=tripOf(e?.tripId||preset.tripId)||lgTrip();
+ ed=e?{...e}:{id:null,tripId:t.id,date:refDate(t),amount:'',cat:preset.cat||'shop',tool:S.lastTool&&toolOf(S.lastTool)?S.lastTool:'',store:preset.store||'',note:'',taxFree:false,couponId:'',saved:''};
+ sheetStore=null;openTripId=null;draft=null;
+ const cps=S.coupons.filter(c=>t.coupons.includes(c.id)&&(!c.used||c.id===ed.couponId));
+ const names=[...new Set(brands().map(short).concat(stores.map(s=>s.name)))];
+ $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${esc(t.name)}</p><h2>${e?'編輯<em>記帳</em>':'記一<em>筆</em>'}</h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
+ <form class="pb" id="expForm" style="display:grid;gap:14px">
+  <div><div class="amtin"><span>¥</span><input id="eAmt" type="number" inputmode="decimal" min="1" step="1" required value="${esc(ed.amount)}" placeholder="0" aria-label="金額（日圓）"></div><p id="eTwd" class="hand" style="margin-top:4px"></p></div>
+  <div class="fl">類別<div class="chips">${Object.entries(ECATS).map(([k,v])=>`<button type="button" class="chip${ed.cat===k?' on':''}" data-ecat="${k}">${ico(v.i)}${v.n}</button>`).join('')}</div></div>
+  <div class="fl">付款方式（依回饋排序）<div class="rec" id="eRec"></div></div>
+  <label class="fl">店家／項目<input id="eStore" list="eStores" value="${esc(ed.store)}" placeholder="例：唐吉訶德 淺草店"><datalist id="eStores">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+  <div class="row2"><label class="fl">日期<input id="eDate" type="date" required value="${ed.date}"></label><label class="fl">旅行<select id="eTrip">${ts.map(x=>`<option value="${x.id}"${x.id===t.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+  <label class="tf"><input type="checkbox" id="eTax"${ed.taxFree?' checked':''}>免稅</label>
+  <div class="row2"><label class="fl">用了優惠券<select id="eCp"><option value="">沒有</option>${cps.map(c=>`<option value="${c.id}"${c.id===ed.couponId?' selected':''}>${esc(short(brandOf(c.brand))+'：'+c.title)}</option>`).join('')}</select></label><label class="fl">券省下（日圓）<input id="eSaved" type="number" inputmode="numeric" min="0" value="${esc(ed.saved)}"></label></div>
+  <label class="fl">備註<input id="eNote" value="${esc(ed.note)}"></label>
+  <button class="btn-pri">${e?'儲存':'記下來'}</button>
+  ${e?`<button type="button" class="ghost" data-delexp="${e.id}" style="justify-self:start">刪除這筆</button>`:''}
+ </form>`;
+ $('#sheet').classList.add('on');$('#pane').scrollTop=0;expRec();
+}
+function expRec(){
+ if(!ed||!$('#eRec'))return;
+ const amt=+$('#eAmt').value||0,t=tripOf($('#eTrip').value)||lgTrip(),twd=amt*rateOf(t),date=$('#eDate').value||refDate(t);
+ $('#eTwd').textContent=amt?`≈ ${nt(twd)}（匯率 ${rateOf(t)}）`:'';
+ const {usage}=ledgerCalc(ed.id);
+ const opts=[{id:'',name:'現金',r:{net:0,total:0,fee:0,parts:[]}}].concat(S.tools.map(x=>({id:x.id,name:x.name,r:rewardFor(x,twd,date,ed.cat,{...usage},false)})));
+ if(amt)opts.sort((a,b)=>b.r.net-a.r.net);
+ const bestNet=amt?opts[0].r.net:0;
+ $('#eRec').innerHTML=opts.map(o=>{const why=o.r.parts.filter(p=>p.why).map(p=>`${p.r.label}${p.why}`).join('、');
+  return `<button type="button" class="recb${o.id===ed.tool?' on':''}" data-tool="${o.id}"><b>${esc(o.name)}${amt&&o.r.net===bestNet&&bestNet>0?'<span class="best">最划算</span>':''}<small>${amt?`回饋 ${nt1(o.r.total)}${o.r.fee?`・手續費 −${nt1(o.r.fee)}`:''}`:''}${why?'・'+esc(why):''}</small></b><span class="net">${amt?(o.r.net>=0?'+':'')+nt1(o.r.net):''}</span></button>`}).join('')
+  +(S.tools.length?'':'<p class="note">在記帳頁載入回饋範本或新增支付工具，就能比較哪個最划算。</p>');
+}
+function saveExp(){
+ const amount=Math.round(+$('#eAmt').value||0);if(!(amount>0))return toast('請輸入金額');
+ const snap=JSON.stringify(S),isNew=!ed.id;
+ Object.assign(ed,{amount,tripId:$('#eTrip').value,date:$('#eDate').value,store:$('#eStore').value.trim(),taxFree:$('#eTax').checked,couponId:$('#eCp').value,saved:Math.max(0,Math.round(+$('#eSaved').value||0))||'',note:$('#eNote').value.trim()});
+ if(!DATE.test(ed.date))return toast('請選日期');
+ if(isNew){ed.id=uid();ed.createdAt=Date.now();S.expenses.push(ed)}else{const i=S.expenses.findIndex(x=>x.id===ed.id);S.expenses[i]=ed}
+ const cp=ed.couponId&&S.coupons.find(c=>c.id===ed.couponId);let note='';if(cp&&!cp.used){cp.used=true;note='，券已標記使用'}
+ S.lastTool=ed.tool;lgSel=ed.tripId;
+ const id=ed.id;ed=null;closeSheet();all();
+ const r=ledgerCalc().res[id];
+ toast(`已記 ${yen(amount)}${r&&r.net?`，回饋 ${nt1(r.net)}`:''}${note}`,()=>{S=JSON.parse(snap);save();all()});
+}
+function exportCsv(){
+ const t=lgTrip(),{res}=ledgerCalc(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+ const rows=[['日期','類別','店家／項目','金額(JPY)','約台幣','付款方式','回饋(NT$)','手續費(NT$)','免稅','券省下(JPY)','備註']].concat(S.expenses.filter(e=>e.tripId===t.id).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=res[e.id];return [e.date,ECATS[e.cat]?.n||'',e.store,e.amount,Math.round(e.amount*rateOf(t)),toolOf(e.tool)?.name||'現金',r?Math.round(r.total*10)/10:0,r?Math.round(r.fee*10)/10:0,e.taxFree?'是':'',e.saved||'',e.note]}));
+ const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${t.name}-記帳.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已匯出 CSV')}catch(e){toast('這裡無法下載檔案')}
+}
+const newRule=()=>({id:uid(),label:'',rate:'',min:'',capTx:'',cap:'',per:'month',cats:[],needReg:false,regAt:'',regDone:false,usedBefore:'',note:''});
+function openToolForm(id){
+ const x=id&&toolOf(id);toolDraft=x?JSON.parse(JSON.stringify(x)):{id:null,name:'',kind:'card',fee:1.5,note:'',verified:true,rules:[newRule()]};
+ sheetStore=null;openTripId=null;draft=null;renderToolForm();$('#sheet').classList.add('on');$('#pane').scrollTop=0;
+}
+function renderToolForm(){
+ const x=toolDraft;
+ $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">支付工具</p><h2>${x.id?'編輯':'新增'}<em>回饋規則</em></h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
+ <form class="pb" id="toolForm" style="display:grid;gap:12px">
+  <label class="fl">名稱<input id="tlName" required value="${esc(x.name)}" placeholder="例：富邦 J 卡"></label>
+  <div class="row2"><label class="fl">類型<select id="tlKind"><option value="card"${x.kind==='card'?' selected':''}>信用卡</option><option value="pay"${x.kind==='pay'?' selected':''}>行動支付</option></select></label>
+  <label class="fl">海外手續費（%）<input id="tlFee" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(x.fee??'')}"></label></div>
+  <label class="fl">備註<input id="tlNote" value="${esc(x.note||'')}"></label>
+  <h3 style="margin:6px 0 0">回饋規則</h3><p class="note">回饋以台幣計算；點數 1 點視為 NT$1。上限留空代表沒有上限。</p>
+  ${x.rules.map((r,i)=>`<div class="rform" data-ri="${i}">
+   <label class="fl">規則名稱<input class="rLabel" value="${esc(r.label)}" placeholder="例：實體消費加碼"></label>
+   <div class="row3"><label class="fl">回饋 %<input class="rRate" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(r.rate)}"></label><label class="fl">單筆門檻 NT$<input class="rMin" type="number" inputmode="numeric" min="0" value="${esc(r.min)}"></label><label class="fl">單筆上限 NT$<input class="rCapTx" type="number" inputmode="numeric" min="0" value="${esc(r.capTx)}"></label></div>
+   <div class="row2"><label class="fl">回饋上限 NT$<input class="rCap" type="number" inputmode="numeric" min="0" value="${esc(r.cap)}"></label><label class="fl">上限計算<select class="rPer">${Object.entries(PER).map(([k,v])=>`<option value="${k}"${(r.per||'none')===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
+   <label class="fl">本期已用的回饋 NT$（出發前已用掉的額度）<input class="rUsed" type="number" inputmode="numeric" min="0" value="${esc(r.usedBefore)}"></label>
+   <div class="fl">只適用這些類別（都不勾＝全部）<div class="chips">${Object.entries(ECATS).map(([k,v])=>`<label class="tf"><input type="checkbox" class="rCat" value="${k}"${(r.cats||[]).includes(k)?' checked':''}>${v.n}</label>`).join('')}</div></div>
+   <div class="row2"><label class="tf"><input type="checkbox" class="rReg"${r.needReg?' checked':''}>需要登錄</label><label class="tf"><input type="checkbox" class="rRegDone"${r.regDone?' checked':''}>已登錄</label></div>
+   <label class="fl">開放登錄時間<input class="rRegAt" type="datetime-local" value="${esc(r.regAt||'')}"></label>
+   <label class="fl">說明<input class="rNote" value="${esc(r.note||'')}"></label>
+   <button type="button" class="ghost" data-rdel="${i}" style="justify-self:start">刪除這條規則</button>
+  </div>`).join('')}
+  <button type="button" class="btn-lil" id="rAdd">＋ 新增規則</button>
+  <button class="btn-pri">儲存</button>
+  ${x.id?`<button type="button" class="ghost" data-tooldel="${x.id}" style="justify-self:start">刪除這個支付工具</button>`:''}
+ </form>`;
+}
+function readToolForm(){
+ const x=toolDraft,n=v=>v===''?'':+v;
+ x.name=$('#tlName').value.trim();x.kind=$('#tlKind').value;x.fee=n($('#tlFee').value);x.note=$('#tlNote').value.trim();
+ x.rules=[...document.querySelectorAll('[data-ri]')].map(el=>{const g=s=>el.querySelector(s),old=x.rules[+el.dataset.ri]||{},per=g('.rPer').value,used=n(g('.rUsed').value);
+  return{...old,label:g('.rLabel').value.trim(),rate:n(g('.rRate').value),min:n(g('.rMin').value),capTx:n(g('.rCapTx').value),cap:n(g('.rCap').value),per,
+   usedBefore:used,usedBeforeKey:used!==''&&used!==(old.usedBefore??'')||!old.usedBeforeKey?periodKey(per,today()):old.usedBeforeKey,
+   cats:[...el.querySelectorAll('.rCat:checked')].map(c=>c.value),needReg:g('.rReg').checked,regDone:g('.rRegDone').checked,regAt:g('.rRegAt').value,note:g('.rNote').value.trim()}});
+}
+function saveTool(){
+ readToolForm();const x=toolDraft;if(!x.name)return toast('請填名稱');
+ x.rules=x.rules.filter(r=>r.label||+r.rate);
+ if(x.id){const i=S.tools.findIndex(t=>t.id===x.id);S.tools[i]=x}else{x.id='tl-'+uid();S.tools.push(x)}
+ toolDraft=null;closeSheet();all();toast('已儲存支付工具');
+}
+
 /* ---------- 首次啟動引導 ---------- */
 const track=$('#onbTrack');
 const onbIdx=()=>Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
@@ -1012,7 +1292,7 @@ function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.cl
 document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 document.body.addEventListener('click',e=>{
- const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify]');if(!t)return;
+ const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv');if(!t)return;
  const ds=t.dataset;
  if(t.id==='museCopy')return museCopy();
  if(t.id==='museRead')return museRead();
@@ -1033,17 +1313,38 @@ document.body.addEventListener('click',e=>{
  if(ds.addsg){const tr=S.trips.find(x=>x.id===openTripId),s=$('#pane')._more[+ds.addsg],id=adopt(s);tr.coupons.push(id);tr.why=tr.why||{};tr.why[id]=s.why;all();toast('已加入這趟旅行');return}
  if(ds.rmtrip){const tr=S.trips.find(x=>x.id===openTripId),i=tr.coupons.indexOf(ds.rmtrip);tr.coupons.splice(i,1);all();toast('已移出這趟旅行',()=>{tr.coupons.splice(i,0,ds.rmtrip);all()});return}
  if(ds.edittrip)return openTripForm(S.trips.find(x=>x.id===ds.edittrip));
- if(ds.deltrip){const i=S.trips.findIndex(x=>x.id===ds.deltrip),[tr]=S.trips.splice(i,1);closeSheet();all();toast('已刪除旅行',()=>{S.trips.splice(i,0,tr);all()});return}
+ if(ds.deltrip){const i=S.trips.findIndex(x=>x.id===ds.deltrip),[tr]=S.trips.splice(i,1),gone=S.expenses.filter(e=>e.tripId===tr.id);S.expenses=S.expenses.filter(e=>e.tripId!==tr.id);closeSheet();all();toast(gone.length?`已刪除旅行和 ${gone.length} 筆記帳`:'已刪除旅行',()=>{S.trips.splice(i,0,tr);S.expenses.push(...gone);all()});return}
+ if('addexp' in ds){const b=brandOf(ds.brand);return openExpForm(null,{store:ds.store||'',cat:b&&b.cat==='food'?'food':'shop'})}
+ if(ds.exp)return openExpForm(S.expenses.find(x=>x.id===ds.exp));
+ if(ds.ecat){e.preventDefault();ed.cat=ds.ecat;document.querySelectorAll('[data-ecat]').forEach(c=>c.classList.toggle('on',c===t));expRec();return}
+ if('tool' in ds){if(ed){ed.tool=ds.tool;expRec()}return}
+ if(ds.delexp){const i=S.expenses.findIndex(x=>x.id===ds.delexp),[x]=S.expenses.splice(i,1);ed=null;closeSheet();all();toast('已刪除這筆',()=>{S.expenses.splice(i,0,x);all()});return}
+ if(ds.lgtrip){lgSel=ds.lgtrip;renderLedger();return}
+ if(ds.golg){lgSel=ds.golg;closeSheet();showTab('t-ledger');return}
+ if(ds.regdone){const[tid,rid]=ds.regdone.split('|'),r=toolOf(tid)?.rules.find(r=>r.id===rid);if(r){r.regDone=true;all();toast('已標記登錄，開始計算這項回饋')}return}
+ if('tooledit' in ds)return openToolForm(ds.tooledit);
+ if(ds.toolok){const x=toolOf(ds.toolok);if(x){x.verified=true;all()}return}
+ if(ds.tooldel){const i=S.tools.findIndex(x=>x.id===ds.tooldel),[x]=S.tools.splice(i,1);toolDraft=null;closeSheet();all();toast('已刪除支付工具',()=>{S.tools.splice(i,0,x);all()});return}
+ if(ds.rdel){readToolForm();toolDraft.rules.splice(+ds.rdel,1);renderToolForm();return}
+ if(t.id==='rAdd'){readToolForm();toolDraft.rules.push(newRule());renderToolForm();return}
+ if(t.id==='tplLoad'){TPL.forEach(p=>{if(!S.tools.some(x=>x.id===p.id))S.tools.push(JSON.parse(JSON.stringify(p)))});all();toast('已載入範本，請核對後按「確認無誤」');return}
+ if(t.id==='lgCsv')return exportCsv();
  if(ds.use){const c=S.coupons.find(c=>c.id===ds.use);c.used=!c.used;all();toast(c.used?'已標記使用':'已改回未使用')}
  if(ds.show){const c=S.coupons.find(c=>c.id===ds.show),b=brandOf(c.brand);openSheet({name:b?.name||'優惠券',brand:b,cat:b?.cat||'other',d:null})}
  if(ds.delc){const i=S.coupons.findIndex(c=>c.id===ds.delc),[c]=S.coupons.splice(i,1);all();toast('已刪除優惠券',()=>{S.coupons.splice(i,0,c);all()})}
  if(ds.delw){e.preventDefault();const i=S.wishes.findIndex(w=>w.id===ds.delw),[w]=S.wishes.splice(i,1);all();toast('已刪除',()=>{S.wishes.splice(i,0,w);all()})}
 });
 document.body.addEventListener('change',async e=>{
+ if(e.target.id==='eTrip'||e.target.id==='eDate'){expRec();return}
  if(e.target.id==='bkFile'){const f=e.target.files[0];if(!f)return;try{showImport(await f.text())}catch(x){toast('這個檔案讀不到')}return}
  if(e.target.id==='tFile'){const f=e.target.files[0];if(!f)return;try{let txt=await f.text();if(/\.ics$/i.test(f.name)||txt.includes('BEGIN:VCALENDAR'))txt=icsToText(txt);const ta=$('#tText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+txt.trim();renderSug();toast('已讀入行程檔')}catch(x){toast('這個檔案讀不到，請改貼文字')}return}
  const id=e.target.dataset?.w;if(!id)return;const w=S.wishes.find(w=>w.id===id);if(!w)return;w.done=e.target.checked;all()});
-document.body.addEventListener('submit',e=>{if(e.target.id==='tripForm'){e.preventDefault();saveTrip()}});
+document.body.addEventListener('submit',e=>{const id=e.target.id;
+ if(id==='tripForm'){e.preventDefault();saveTrip()}
+ if(id==='expForm'){e.preventDefault();saveExp()}
+ if(id==='toolForm'){e.preventDefault();saveTool()}
+ if(id==='lgSet'){e.preventDefault();const t=lgTrip();t.budget=Math.max(0,Math.round(+$('#lgBudget').value||0))||'';const r=+$('#lgRate').value;if(r>0)t.rate=r;all();toast('已儲存預算與匯率')}});
+document.body.addEventListener('input',e=>{if(['eAmt','eDate'].includes(e.target.id))expRec()});
 
 $('#cpForm').onsubmit=async e=>{e.preventDefault();
  const f=$('#cpImg').files[0];let img='';if(f){try{img=await shrink(f)}catch(x){toast('圖片讀不到，先不附圖')}}
@@ -1052,7 +1353,7 @@ $('#cpForm').onsubmit=async e=>{e.preventDefault();
 $('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wText').value.trim(),target:$('#wTarget').value,done:false});$('#wText').value='';all();toast('已加入清單')};
 $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
 
-fillSelects();renderHome();renderCp();renderW();
+fillSelects();renderHome();renderCp();renderW();renderLedger();
 if(!S.onb)showOnb();
 }
 </script>
