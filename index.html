@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>到店優惠提醒</title>
+<meta name="theme-color" content="#FBF1EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旅行手帳">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+ color-scheme:light;
+ --bg:#FBF1EC;--paper:#FFF9F5;--ink:#1F1F1F;--ink-soft:#5B5552;--mut:#8A817D;--line:#EADBD3;
+ --coral:#E0605A;--sage:#5E7F4F;--plum:#7A4E9C;--sky:#3D7BE0;
+ --tape-pink:#F6C9C4;--tape-yellow:#F7E3A1;--tape-lilac:#E3D6F3;
+ --acc:var(--coral);
+ --sans:"Plus Jakarta Sans","Noto Sans TC",system-ui,sans-serif;
+ --serif:"Fraunces","Noto Serif TC",Georgia,serif;
+ --hand:"Caveat","Noto Sans TC",cursive;
+ --shadow:0 6px 20px rgb(80 40 30/.08);
+ padding-top:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 var(--sans);overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.15;font-weight:800;letter-spacing:-.01em}
+em{font-family:var(--serif);font-style:italic;font-weight:600;color:var(--acc);font-synthesis:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px;border-radius:10px}
+.wrap{max-width:560px;margin:0 auto;padding-inline:16px}
+.i{width:20px;height:20px;flex:none}
+.dash{width:22px;height:22px;color:var(--acc);vertical-align:top;margin-left:2px}
+.kick{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.02em}
+.hand{font-family:var(--hand);font-size:19px;color:var(--ink-soft);line-height:1.2}
+.note{font-size:13px;color:var(--mut)}
+.empty{font-family:var(--hand);font-size:19px;color:var(--mut);text-align:center;padding:18px 8px}
+.rise{animation:rise .22s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(10px) rotate(-1deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* 按鈕 */
+.btn-pri{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700}
+.btn-lil{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:99px;background:var(--tape-lilac);color:var(--ink);font-weight:700}
+.ghost{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper);font-size:14px;font-weight:700}
+.round{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;flex:none}
+.round .i{width:24px;height:24px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.linkbtn{color:var(--mut);text-decoration:underline;font-size:13px;min-height:36px}
+
+/* 手帳元件 */
+.card{background:var(--paper);border-radius:20px;box-shadow:var(--shadow)}
+.pol{position:relative;display:inline-block;background:#fff;padding:7px 7px 26px;border-radius:4px;box-shadow:0 6px 16px rgb(80 40 30/.14);transform:rotate(var(--r,0deg))}
+.pol .art{display:block;width:84px;height:84px;background:var(--pbg,var(--tape-pink));border-radius:2px;padding:10px}
+.pol>span{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-family:var(--hand);font-size:17px}
+.tape{position:relative}
+.tape::before{content:"";position:absolute;top:-11px;left:50%;width:78px;height:22px;background:var(--tp,var(--tape-pink));opacity:.85;transform:translateX(-50%) rotate(-5deg);border-radius:2px;z-index:1}
+.stamp{display:inline-grid;place-items:center;width:74px;height:74px;border-radius:50%;border:2px dashed currentColor;color:var(--plum);font:800 12px/1.1 var(--sans);letter-spacing:.08em;text-align:center;transform:rotate(12deg);background:rgb(255 255 255/.5)}
+.stk{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 6px;border-radius:99px;background:var(--c,#eee);border:2px solid #fff;box-shadow:0 2px 6px rgb(80 40 30/.12);font-size:12.5px;font-weight:700;white-space:nowrap}
+.stk .i{width:16px;height:16px}
+.stks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;background:var(--tape-yellow);transform:rotate(-2deg)}
+.tag.tw{background:var(--tape-lilac)}
+.art{width:100%;height:100%}
+
+/* 頁面切換 */
+.tab{display:none}.tab.on{display:block}
+#t-home{--acc:var(--coral)}#t-here{--acc:var(--sky)}#t-cp{--acc:var(--plum)}#t-wish{--acc:var(--sage)}
+.top{padding:22px 0 18px}
+.top h1{font-size:clamp(28px,8vw,34px);margin-top:4px}
+.top p:not(.kick){color:var(--ink-soft);margin-top:8px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 12px}
+.sec h2{font-size:20px}
+
+/* 首頁：資料夾卡片 */
+.folder{position:relative;margin-top:30px;cursor:pointer}
+.ftab{position:absolute;top:-30px;left:0;max-width:72%;display:flex;align-items:center;gap:6px;background:var(--tape-pink);border-radius:14px 14px 0 0;padding:6px 14px 12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftab .art{width:20px;height:20px;flex:none}
+.fdays{position:absolute;top:-26px;right:10px;background:#fff;border-radius:99px;padding:2px 11px;font-size:13px;font-weight:800;box-shadow:0 2px 6px rgb(80 40 30/.1)}
+.fbody{position:relative;background:var(--paper);border-radius:0 20px 20px 20px;padding:18px 16px 18px;box-shadow:var(--shadow);border-top:5px solid var(--tape-pink)}
+.cdrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.cd{display:flex;align-items:baseline;gap:6px;margin:6px 0 4px;flex-wrap:wrap}
+.cd span{font-weight:800;font-size:17px}
+.cd b{font:600 clamp(60px,19vw,80px)/.9 var(--serif);font-style:italic;color:var(--acc);letter-spacing:-.02em;font-synthesis:none}
+.fbody .sub{font-size:14px;color:var(--ink-soft)}
+.fbody .pol{margin:4px 4px 0 0}
+.prog{display:flex;gap:4px;margin:12px 0 2px}.prog i{flex:1;height:7px;border-radius:4px;background:var(--line)}.prog i.f{background:var(--acc)}
+.tl{list-style:none;margin:16px 0 4px;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.tl li{position:relative;padding-left:28px;margin-bottom:10px}
+.tl li::before{content:"";position:absolute;left:2px;top:14px;width:14px;height:14px;border-radius:50%;background:var(--tape-yellow);border:3px solid var(--paper);box-shadow:0 0 0 1.5px #e8c867}
+.tl li.now::before{background:var(--coral);box-shadow:0 0 0 1.5px var(--coral);transform:scale(1.2)}
+.tlc{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 2px 8px rgb(80 40 30/.06)}
+.tl li.now .tlc{box-shadow:0 0 0 2px var(--coral),0 6px 14px rgb(224 96 90/.15)}
+.tlh{display:flex;gap:8px;align-items:baseline}
+.tlh b{font-weight:800}.tl li.now .tlh b{color:var(--coral)}
+.tlh small{color:var(--mut);font-size:13px}
+.tlc p{font-size:14px;color:var(--ink-soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl.full .tlc p{white-space:pre-line}
+.more{font-family:var(--hand);font-size:18px;color:var(--mut);padding-left:28px;margin-bottom:8px}
+.fbody .btn-pri{width:100%;margin-top:8px}
+.hello{padding:26px 16px 20px;text-align:center}
+.pols{position:relative;display:flex;justify-content:center;gap:0;margin:6px 0 18px;min-height:140px}
+.pols .pol:nth-child(2){margin-left:-18px;margin-top:16px}
+.pols .stamp{position:absolute;right:6%;bottom:-6px;width:62px;height:62px}
+.hello p{color:var(--ink-soft);margin-bottom:18px}
+.hello .btns{justify-content:center}
+.trip{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--paper);padding:10px 12px 10px 10px;margin-bottom:10px;border-radius:18px;box-shadow:var(--shadow)}
+.trip .thumb{width:52px;height:52px;flex:none;background:var(--tape-yellow);border-radius:12px;padding:7px;transform:rotate(-3deg)}
+.trip:nth-child(even) .thumb{background:var(--tape-pink);transform:rotate(3deg)}
+.trip .tx{flex:1}
+.trip strong{display:block;font-size:16px}
+.trip small{display:block;font-size:13px;color:var(--mut)}
+.trip .cnt{flex:none;text-align:center;font-family:var(--hand);font-size:17px;line-height:1;color:var(--ink-soft)}
+.trip .cnt b{display:block;font:600 28px/1 var(--serif);font-style:italic;color:var(--coral);font-synthesis:none}
+.trip.past{opacity:.6}
+.addbig{width:100%;min-height:54px;border:2px dashed #e2c9bd;border-radius:18px;color:var(--ink-soft);font-weight:700}
+
+/* 到店：貼紙地圖 */
+.map{position:relative;height:310px;border-radius:24px;overflow:hidden;background:
+ repeating-linear-gradient(0deg,transparent 0 44px,#fff 44px 52px),
+ repeating-linear-gradient(90deg,transparent 0 60px,#fff 60px 68px),#F6EBCB;box-shadow:var(--shadow)}
+.map .river{position:absolute;left:-20%;top:62%;width:140%;height:26px;background:#BFD7F2;transform:rotate(-14deg)}
+.map .park{position:absolute;left:8%;top:10%;width:90px;height:64px;border-radius:40%;background:#D7E6CC}
+.map .park2{position:absolute;right:6%;bottom:8%;width:70px;height:56px;border-radius:45%;background:#D7E6CC}
+.radar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center}
+.radar i{position:absolute;width:160px;aspect-ratio:1;border-radius:50%;border:2px solid var(--sky);opacity:0;animation:ping 2.6s ease-out infinite}
+.radar i:nth-child(2){animation-delay:1.3s}
+@keyframes ping{from{transform:scale(.6);opacity:.7}to{transform:scale(1.25);opacity:0}}
+#go{position:relative;width:124px;height:124px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:18px;line-height:1.2;box-shadow:0 10px 24px rgb(0 0 0/.25);display:grid;place-items:center;align-content:center;gap:2px;border:5px solid #fff}
+#go .i{width:26px;height:26px;color:var(--tape-yellow)}
+#go small{font-size:12px;font-weight:500;opacity:.8}
+#go[disabled]{opacity:.7}
+.mstk{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:99px;background:var(--c);border:2.5px solid #fff;box-shadow:0 3px 8px rgb(80 40 30/.18);font-size:12.5px;font-weight:800;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.mstk .i{width:16px;height:16px}
+.mstk.hit::after{content:"";position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--coral);border:1.5px solid #fff}
+#status{text-align:center;min-height:26px;margin:12px 0 0}
+.demo{background:var(--paper);border-radius:18px;padding:14px;margin-top:14px;box-shadow:var(--shadow)}
+.demo p{margin:0 0 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:99px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:14px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.store{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--paper);padding:12px;margin-bottom:10px;border-radius:18px;box-shadow:var(--shadow)}
+.store .tx{flex:1}
+.store b{display:block;font-size:15.5px}
+.dist{flex:none;width:52px;text-align:center;font:600 26px/1 var(--hand);color:var(--mut)}
+.dist small{font-size:15px}
+.store.hit{box-shadow:0 0 0 2px var(--sky),var(--shadow)}
+.store.hit .dist{color:var(--sky)}
+.store>.i{color:var(--mut)}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+
+/* 表單 */
+.addbox{margin-bottom:18px}
+.addbox>summary{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:99px;background:var(--tape-lilac);font-weight:800}
+form.add{display:grid;gap:12px;background:var(--paper);padding:18px 14px 14px;border-radius:20px;margin-top:14px;box-shadow:var(--shadow)}
+.fl,form.add label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--ink-soft)}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:16px;font-weight:500;color:var(--ink)}
+textarea{line-height:1.5;resize:vertical}
+input[type=file]{padding:9px 8px;font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+form .btn-pri{width:100%}
+
+/* 優惠券票根 */
+.tkw{filter:drop-shadow(0 5px 12px rgb(80 40 30/.09));margin-bottom:12px}
+.tk{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);background:var(--paper);border-radius:16px;overflow:hidden}
+.tk::before,.tk::after{content:"";position:absolute;left:47px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.tk::before{top:-9px}.tk::after{bottom:-9px}
+.tk .stub{background:var(--c);display:grid;place-items:center;border-right:2px dashed rgb(31 31 31/.16)}
+.tk .stub .i{width:26px;height:26px}
+.tkb{padding:12px 14px}
+.bn{display:block;font-size:12px;font-weight:700;color:var(--mut)}
+.tkb h3,.tkv h3{font-size:17px;margin-top:2px}
+.meta{font-size:13px;color:var(--mut);margin-top:3px}
+.soon{color:var(--coral);font-weight:800}
+.why{display:inline-block;font-family:var(--hand);font-size:17px;color:var(--acc);margin-top:4px;line-height:1.2}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.used{opacity:.55}
+.used-stamp{position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-14deg);border:3px solid var(--coral);color:var(--coral);border-radius:8px;padding:2px 10px;font:800 18px/1.2 var(--sans);letter-spacing:.14em;pointer-events:none}
+.tkv{position:relative;background:var(--paper);border-radius:18px;padding:16px;overflow:hidden}
+.tkv h3{font-size:20px;margin-top:10px}
+.perf{position:relative;height:18px;margin:14px -16px;background:linear-gradient(90deg,rgb(31 31 31/.22) 50%,transparent 0) center/12px 2px repeat-x}
+.perf::before,.perf::after{content:"";position:absolute;top:0;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.perf::before{left:-9px}.perf::after{right:-9px}
+.bot{text-align:center}
+.qr{display:inline-block;background:#fff;padding:10px;border-radius:12px;box-shadow:0 0 0 1.5px var(--line)}
+.qr img,.qr canvas{display:block;width:170px;height:170px}
+.code{font:800 20px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.05em;margin-top:8px;overflow-wrap:anywhere}
+.shot{display:block;max-width:100%;border-radius:10px;margin:10px auto 0}
+
+/* 想買清單：筆記本 */
+.nb{position:relative;background:var(--paper);border-radius:18px;padding:4px 8px 4px 34px;box-shadow:var(--shadow)}
+.nb::before{content:"";position:absolute;left:11px;top:16px;bottom:16px;width:12px;background:radial-gradient(circle,#e7d3c8 4.5px,transparent 5px) 0 0/12px 28px repeat-y}
+.wi{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 0}
+.wi+.wi{border-top:1.5px dashed #EEDFD6}
+.wi input{appearance:none;-webkit-appearance:none;width:24px;height:24px;min-height:24px;flex:none;margin:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:#fff;cursor:pointer}
+.wi input:checked{background:var(--sage) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--sage)}
+.wi span{flex:1;font-weight:700}
+.wi small{display:block;font:600 16px/1.1 var(--hand);color:var(--sage)}
+.wi.done span{text-decoration:line-through;color:var(--mut)}
+.x{color:var(--mut);font-size:22px;width:40px;height:40px;flex:none}
+
+/* 底部導覽 */
+nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(100% - 24px,420px);background:var(--ink);border-radius:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:5;box-shadow:0 10px 30px rgb(0 0 0/.2)}
+nav.bar button{min-height:52px;border-radius:20px;color:#ffffffa8;font-size:12px;font-weight:700;display:grid;place-items:center;align-content:center;gap:2px}
+nav.bar button .i{width:22px;height:22px}
+nav.bar button.on{background:var(--paper);color:var(--ink)}
+
+/* 抽屜 */
+.sheet{position:fixed;inset:0;background:rgb(31 20 15/.45);display:none;align-items:end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.pane{--acc:var(--coral);background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.ph{position:sticky;top:0;z-index:3;display:flex;gap:12px;align-items:flex-start;background:var(--bg);padding:22px 16px 12px}
+.ph::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;border-radius:2px;background:var(--line);transform:translateX(-50%)}
+.ph .thumb{width:50px;height:50px;flex:none;background:var(--tape-yellow);border-radius:12px;padding:7px;transform:rotate(-4deg)}
+.phx{flex:1}
+.ph h2{font-size:23px;margin-top:2px}
+.ph p:not(.kick){font-size:14px;color:var(--ink-soft);margin-top:2px}
+.xbtn{width:40px;height:40px;border-radius:50%;background:var(--paper);box-shadow:var(--shadow);font-size:16px;flex:none}
+.pb{padding:4px 16px 0}
+.pb>h3{font-size:17px;margin:20px 0 12px}
+.sg{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border-radius:16px;padding:12px;margin-bottom:8px;box-shadow:0 2px 8px rgb(80 40 30/.05)}
+.sg input{appearance:none;-webkit-appearance:none;width:24px;height:24px;min-height:24px;flex:none;margin:2px 0 0;padding:0;border-radius:7px;border:2px solid var(--ink);background:#fff}
+.sg input:checked{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.sg b{display:block;font-size:14.5px}
+.sg small{display:block;color:var(--mut);font-size:13px}
+.sg .why{font-size:16px}
+
+/* 旅行回顧明信片 */
+.post{background:var(--paper);border-radius:6px;padding:10px 10px 16px;box-shadow:0 10px 26px rgb(80 40 30/.14);transform:rotate(-1.2deg);margin:8px 4px 6px}
+.pimg{position:relative;height:150px;border-radius:4px;background:linear-gradient(160deg,var(--tape-yellow),var(--tape-pink));display:grid;place-items:center}
+.pimg .art{width:110px;height:110px}
+.pimg .stamp{position:absolute;right:10px;top:10px;width:66px;height:66px;font-size:11px}
+.ptitle{font:600 25px/1.2 var(--serif)!important;font-style:italic!important;margin:12px 4px 0!important;font-synthesis:none}
+.post .hand{margin:2px 4px 0}
+.pstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;border-top:1.5px dashed var(--line);padding-top:10px}
+.pstats div{text-align:center}
+.pstats div+div{border-left:1.5px solid var(--line)}
+.pstats b{display:block;font-size:22px;font-weight:800}
+.pstats small{color:var(--mut);font-size:12px}
+
+/* 引導頁 */
+#onb{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 16px)}
+.oskip{align-self:flex-end;margin-right:16px;min-height:40px;padding:0 6px;font-weight:700;font-size:14px;color:var(--ink-soft)}
+.otrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.otrack::-webkit-scrollbar{display:none}
+.oslide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 24px;max-width:100%}
+.oill{position:relative;height:min(46vh,320px);display:grid;place-items:center;margin-bottom:20px}
+.oslide h1{font-size:clamp(30px,9vw,38px);max-width:480px}
+.oslide p{color:var(--ink-soft);margin-top:12px;max-width:440px}
+.ofoot{display:flex;align-items:center;justify-content:space-between;padding:12px 24px 0}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:4px;background:#d9c6bc;transition:width .2s}
+.dots i.on{width:20px;background:var(--ink)}
+.mini-map{position:relative;width:min(80vw,300px);height:min(40vh,260px);border-radius:22px;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0 36px,#fff 36px 42px),repeating-linear-gradient(90deg,transparent 0 48px,#fff 48px 54px),#F6EBCB;box-shadow:var(--shadow)}
+.mini-map .mstk{position:absolute}
+.mini-map .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-80%);color:var(--coral);width:44px;height:44px;filter:drop-shadow(0 4px 6px rgb(0 0 0/.2))}
+.oticket{position:absolute;right:2%;bottom:-6%;transform:rotate(6deg)}
+.oticket .tk{width:190px}
+.onote{position:relative;width:min(78vw,280px);padding:22px 16px 14px 34px;transform:rotate(-2deg)}
+.onote .wi{min-height:44px}
+.onote .wi span{font-family:var(--hand);font-size:22px;font-weight:600}
+
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;z-index:30;max-width:calc(100vw - 32px);font-size:14px}
+.toast.on{display:flex}
+.toast button{background:var(--tape-yellow);color:var(--ink);min-height:36px;padding:0 14px;border-radius:12px;font-weight:800}
+.foot{text-align:center;margin:28px auto 0}
+.foot .btns{justify-content:center;gap:4px 18px}
+
+/* 備份 */
+.bkb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--tape-yellow);border-radius:18px;padding:12px 12px 12px 16px;margin-bottom:6px;transform:rotate(-.6deg);box-shadow:var(--shadow)}
+.bkb p{flex:1 1 180px;font-size:14px;font-weight:700}
+.bkb .btns{gap:6px}
+.bkb .ghost{min-height:38px}
+.bkcard{background:var(--paper);border-radius:18px;padding:14px;box-shadow:var(--shadow);display:grid;gap:10px}
+.bkcard p{font-size:14px;color:var(--ink-soft)}
+.bkcard textarea{font:13px/1.4 ui-monospace,Menlo,monospace}
+.bkcard .btns>*{flex:1 1 140px}
+.bkprev{background:#fff;border-radius:14px;padding:12px;box-shadow:0 0 0 1.5px var(--line)}
+.bkprev ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+a.ghost{text-decoration:none;color:inherit}
+.tag.muse{background:var(--tape-lilac);color:var(--plum)}
+.ms-err{display:block;color:var(--coral);font-size:13px;font-weight:700}
+.danger{background:var(--coral)!important;color:#fff!important;border-color:var(--coral)!important}
+</style>
+</head>
+<body>
+
+<!-- 圖示與插畫（自繪 SVG） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-dash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 10 9 4M11 14l7-6M12 20l8-3"/></g></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></g></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></symbol>
+ <symbol id="i-plane" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.5 13.5 21 6l-3.5 13-5-4-3 3v-4.5z"/><path d="M12.5 15 21 6"/></g></symbol>
+ <symbol id="i-loc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></g></symbol>
+ <symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></g></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></g></symbol>
+ <symbol id="c-drug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 8.4l5 7.2"/></g></symbol>
+ <symbol id="c-disc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8.5" r="1.5"/></g></symbol>
+ <symbol id="c-elec" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/></g></symbol>
+ <symbol id="c-life" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></g></symbol>
+ <symbol id="c-cvs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6z"/><path d="M10 20v-5h4v5"/></g></symbol>
+ <symbol id="c-fashion" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3c-1 2-2.5 3-4 3S9 6 8 4z"/></g></symbol>
+ <symbol id="c-food" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 4v4M12 3v5M16 4v4"/></g></symbol>
+ <symbol id="c-other" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></g></symbol>
+ <symbol id="a-tokyo" viewBox="0 0 64 64"><rect x="31" y="2" width="2" height="7" fill="#1F1F1F"/><path d="M32 7 36 26 42 58H22l6-32z" fill="#E0605A"/><rect x="24" y="23" width="16" height="5" rx="1" fill="#1F1F1F"/><rect x="21" y="40" width="22" height="4" rx="1" fill="#fff"/><path d="M27 58c0-7 10-7 10 0z" fill="#FFF9F5"/><path d="M30 30h4M29 35h6" stroke="#fff" stroke-width="1.6"/></symbol>
+ <symbol id="a-osaka" viewBox="0 0 64 64"><circle cx="32" cy="5" r="2" fill="#F2B705"/><path d="M24 13h16l-4-6h-8z" fill="#5E7F4F"/><rect x="26" y="13" width="12" height="8" fill="#fff"/><path d="M18 24h28l-5-6H23z" fill="#5E7F4F"/><rect x="22" y="24" width="20" height="9" fill="#fff"/><path d="M12 36h40l-6-6H18z" fill="#5E7F4F"/><rect x="18" y="36" width="28" height="9" fill="#fff"/><path d="M10 58h44l-4-13H14z" fill="#B9A99F"/><rect x="29" y="38" width="6" height="7" fill="#1F1F1F" opacity=".7"/></symbol>
+ <symbol id="a-kyoto" viewBox="0 0 64 64"><rect x="17" y="20" width="5" height="38" rx="1" fill="#E0605A"/><rect x="42" y="20" width="5" height="38" rx="1" fill="#E0605A"/><path d="M6 11c11 4 41 4 52 0v7c-11 3-41 3-52 0z" fill="#1F1F1F"/><rect x="11" y="25" width="42" height="5" fill="#E0605A"/><rect x="29" y="17" width="6" height="9" fill="#E0605A"/></symbol>
+ <symbol id="a-hokkaido" viewBox="0 0 64 64"><path d="M2 58 26 18l13 22 7-9 16 27z" fill="#7FA6C9"/><path d="M26 18l8 13-5-2-3 4-4-4-4 2z" fill="#fff"/><g stroke="#3D7BE0" stroke-width="2.2" stroke-linecap="round"><path d="M50 6v14M43 13h14M45 8l10 10M55 8 45 18"/></g></symbol>
+ <symbol id="a-okinawa" viewBox="0 0 64 64"><circle cx="40" cy="22" r="11" fill="#F7C548"/><path d="M2 42c7-6 11-6 17 0s11 6 17 0 11-6 17 0 9 4 9 4v16H2z" fill="#3D9FC9"/><path d="M2 50c7-4 11-4 17 0s11 4 17 0 11-4 17 0 9 3 9 3" fill="none" stroke="#fff" stroke-width="2"/></symbol>
+ <symbol id="a-fukuoka" viewBox="0 0 64 64"><path d="M29 6l14 24M38 4l12 25" stroke="#8A5A3C" stroke-width="3" stroke-linecap="round"/><path d="M8 30h48c0 14-11 24-24 24S8 44 8 30z" fill="#E0605A"/><path d="M8 30h48" stroke="#1F1F1F" stroke-width="3"/><path d="M18 40h28" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/></symbol>
+ <symbol id="a-plane" viewBox="0 0 64 64"><path d="M58 8 6 30l17 7z" fill="#8DB3EE"/><path d="M58 8 23 37l6 17z" fill="#3D7BE0"/><path d="M58 8 29 54l17-7z" fill="#2B5FB0"/></symbol>
+</svg>
+
+<!-- 首次啟動引導 -->
+<div id="onb" hidden role="dialog" aria-modal="true" aria-label="使用介紹">
+ <button class="oskip" id="onbSkip">Skip</button>
+ <div class="otrack" id="onbTrack">
+  <section class="oslide" style="--acc:var(--coral)">
+   <div class="oill">
+    <div class="pols" style="min-height:0">
+     <div class="pol" style="--r:-8deg;--pbg:var(--tape-pink)"><svg class="art"><use href="#a-tokyo"/></svg><span>Tokyo ♡</span></div>
+     <div class="pol" style="--r:6deg;--pbg:var(--tape-yellow)"><svg class="art"><use href="#a-kyoto"/></svg><span>Kyoto</span></div>
+    </div>
+    <div class="oticket"><div class="tkw"><div class="tk" style="--c:var(--tape-pink)"><div class="stub"><svg class="i"><use href="#c-drug"/></svg></div><div class="tkb"><small class="bn">松本清</small><h3>免稅後 7% OFF</h3></div></div></div></div>
+   </div>
+   <h1>到店就<em>提醒</em>你<svg class="dash"><use href="#i-dash"/></svg></h1>
+   <p>走進店裡按一下，能用的優惠券、想買的東西一次跳出來。</p>
+  </section>
+  <section class="oslide" style="--acc:var(--sage)">
+   <div class="oill">
+    <div class="mini-map">
+     <span class="mstk" style="left:26%;top:26%;--r:-4deg;--c:#F7E3A1"><svg class="i"><use href="#c-disc"/></svg>唐吉訶德</span>
+     <span class="mstk" style="left:72%;top:38%;--r:3deg;--c:#F6C9C4"><svg class="i"><use href="#c-drug"/></svg>松本清</span>
+     <span class="mstk" style="left:34%;top:76%;--r:2deg;--c:#CFE0FA"><svg class="i"><use href="#c-elec"/></svg>Bic Camera</span>
+     <span class="mstk" style="left:76%;top:80%;--r:-3deg;--c:#E3D6F3"><svg class="i"><use href="#c-cvs"/></svg>LAWSON</span>
+     <svg class="pin"><use href="#i-pin"/></svg>
+    </div>
+   </div>
+   <h1>行程自動<em>配對</em>優惠<svg class="dash"><use href="#i-dash"/></svg></h1>
+   <p>貼上行程，依照你會去的店和地區挑好優惠券，放進每一趟旅行。</p>
+  </section>
+  <section class="oslide" style="--acc:var(--plum)">
+   <div class="oill">
+    <div class="nb onote tape" style="--tp:var(--tape-yellow)">
+     <label class="wi done"><input type="checkbox" checked tabindex="-1"><span>合利他命 EX</span></label>
+     <label class="wi"><input type="checkbox" tabindex="-1"><span>Kit Kat 抹茶</span></label>
+     <label class="wi"><input type="checkbox" tabindex="-1"><span>Lion 眼藥水</span></label>
+     <span class="stamp" style="position:absolute;right:-18px;bottom:-22px;width:64px;height:64px">任何<br>藥妝店</span>
+    </div>
+   </div>
+   <h1>想買的<em>不漏買</em><svg class="dash"><use href="#i-dash"/></svg></h1>
+   <p>清單可以綁定品牌，或設成「任何藥妝店」，到店就提醒。資料只存在你的手機。</p>
+  </section>
+ </div>
+ <div class="ofoot"><div class="dots" id="onbDots"><i class="on"></i><i></i><i></i></div><button class="round" id="onbNext" aria-label="下一頁"><svg class="i"><use href="#i-arrow"/></svg></button></div>
+</div>
+
+<main>
+ <section class="tab on" id="t-home"><div class="wrap">
+  <header class="top"><p class="kick">旅行優惠手帳</p><h1>我的<em>旅行</em>手帳<svg class="dash"><use href="#i-dash"/></svg></h1></header>
+  <div id="bkBanner"></div>
+  <div id="homeTop"></div>
+  <div class="sec"><h2>所有旅行</h2><span class="note" id="tripCount"></span></div>
+  <div id="tripList"></div>
+  <button class="addbig" data-newtrip>＋ 新增旅行</button>
+ </div></section>
+
+ <section class="tab" id="t-here"><div class="wrap">
+  <header class="top"><p class="kick">到店模式</p><h1>我<em>到店</em>了<svg class="dash"><use href="#i-dash"/></svg></h1><p>走進店裡按一下，看看有什麼券能用、什麼東西別忘了買。</p></header>
+  <div class="map">
+   <div class="park"></div><div class="park2"></div><div class="river"></div>
+   <div id="mapStk"></div>
+   <div class="radar"><i></i><i></i><button id="go"><svg class="i"><use href="#i-pin"/></svg>我到店了<small>定位並比對</small></button></div>
+  </div>
+  <p id="status" class="hand">準備好了</p>
+  <div id="demoBox" class="demo" hidden><p id="demoMsg"></p><div class="chips" id="demoChips"></div></div>
+  <div class="sec"><h2>附近的店</h2><span class="note" id="srcNote"></span></div>
+  <div id="stores"><div class="empty">按上面的按鈕開始。</div></div>
+  <details class="demo"><summary style="font-weight:800;min-height:28px">清單裡沒有這間店？手動選品牌</summary>
+   <div style="display:flex;gap:8px;margin-top:10px"><select id="manBrand" style="flex:1"></select><button id="manGo" class="btn-pri" style="min-height:46px;padding:0 16px">看優惠</button></div>
+  </details>
+ </div></section>
+
+ <section class="tab" id="t-cp"><div class="wrap">
+  <header class="top"><p class="kick" id="cpCount"></p><h1>我的<em>優惠券</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
+  <details class="addbox"><summary>＋ 新增優惠券</summary>
+   <form class="add tape" id="cpForm" style="--tp:var(--tape-lilac)">
+    <label>品牌<select id="cpBrand" required></select></label>
+    <label>優惠內容<input id="cpTitle" required placeholder="例：滿 ¥5,000 折 ¥500"></label>
+    <div class="row2">
+     <label>券號／條碼內容<input id="cpCode" placeholder="可留空"></label>
+     <label>到期日<input id="cpExp" type="date"></label>
+    </div>
+    <label>附註<input id="cpNote" placeholder="例：需出示護照、限免稅"></label>
+    <label>券的截圖（可選）<input id="cpImg" type="file" accept="image/*"></label>
+    <button class="btn-pri">加入優惠券</button>
+   </form>
+  </details>
+  <div id="cpList"></div>
+  <details class="demo"><summary style="font-weight:800;min-height:28px">＋ 新增自訂品牌／小店</summary>
+   <form id="brForm" style="display:grid;gap:10px;margin-top:10px">
+    <input id="brName" required placeholder="顯示名稱，例：一蘭 拉麵">
+    <input id="brKeys" required placeholder="店名關鍵字，用逗號分隔：一蘭,ichiran">
+    <select id="brCat"></select>
+    <button class="btn-pri">新增品牌</button>
+   </form>
+  </details>
+ </div></section>
+
+ <section class="tab" id="t-wish"><div class="wrap">
+  <header class="top"><p class="kick" id="wCount"></p><h1>想買<em>清單</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
+  <details class="addbox"><summary>＋ 加入想買的東西</summary>
+   <form class="add tape" id="wForm" style="--tp:var(--tape-yellow)">
+    <label>想買什麼<input id="wText" required placeholder="例：合利他命 EX Plus"></label>
+    <label>在哪裡提醒我<select id="wTarget"></select></label>
+    <button class="btn-pri">加入清單</button>
+   </form>
+  </details>
+  <div class="nb" id="wList"></div>
+ </div></section>
+
+ <div class="foot wrap"><p class="note">內建的優惠券資料庫、示範行程和清單都是示範資料。</p><div class="btns"><button class="linkbtn" data-backup>資料備份</button><button class="linkbtn" id="replayOnb">重看介紹</button></div></div>
+</main>
+
+<nav class="bar" aria-label="主要頁面">
+ <button class="on" data-t="t-home"><svg class="i"><use href="#i-plane"/></svg>旅行</button>
+ <button data-t="t-here"><svg class="i"><use href="#i-loc"/></svg>到店</button>
+ <button data-t="t-cp"><svg class="i"><use href="#i-ticket"/></svg>優惠券</button>
+ <button data-t="t-wish"><svg class="i"><use href="#i-list"/></svg>想買</button>
+</nav>
+<div class="sheet" id="sheet"><div class="pane" role="dialog" aria-modal="true" id="pane"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">復原</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=s?D(s):new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const md=s=>s?(+s.slice(5,7))+'/'+(+s.slice(8)):'';
+
+const CATS={drug:'藥妝店',disc:'折扣百貨',elec:'電器行',life:'生活雜貨',cvs:'便利商店',fashion:'服飾',food:'餐飲',other:'其他'};
+const CATCOL={drug:'#F6C9C4',disc:'#F7E3A1',elec:'#CFE0FA',life:'#D7E6CC',cvs:'#E3D6F3',fashion:'#EBD3F0',food:'#FAD7B5',other:'#E9E2DE'};
+const CATKEYS={drug:['藥妝','藥局','ドラッグ','drugstore','保養品','化妝品'],disc:['百貨','激安','伴手禮','零食'],elec:['電器','家電','相機','3c','電子'],life:['雜貨','文具','生活用品','百元'],cvs:['超商','便利商店','コンビニ'],fashion:['衣服','服飾','買衣','outlet']};
+const OSMCAT={chemist:'drug',pharmacy:'drug',cosmetics:'drug',convenience:'cvs',electronics:'elec',variety_store:'disc',department_store:'disc',discount:'disc',clothes:'fashion',shoes:'fashion',houseware:'life',stationery:'life',gift:'life',restaurant:'food',cafe:'food',fast_food:'food'};
+const CITIES=['東京','大阪','京都','北海道','福岡','沖繩','名古屋','其他'];
+const ART={東京:'tokyo',大阪:'osaka',京都:'kyoto',北海道:'hokkaido',福岡:'fukuoka',沖繩:'okinawa',名古屋:'osaka',其他:'plane'};
+const BRANDS=[
+ {id:'matsukiyo',name:'松本清 マツモトキヨシ',cat:'drug',keys:['マツモトキヨシ','matsumoto kiyoshi','マツキヨ','松本清']},
+ {id:'sundrug',name:'Sun Drug サンドラッグ',cat:'drug',keys:['サンドラッグ','sundrug','sun drug','尚都樂']},
+ {id:'cocokara',name:'ココカラファイン',cat:'drug',keys:['ココカラファイン','cocokara','可可卡拉']},
+ {id:'donki',name:'唐吉訶德 ドン・キホーテ',cat:'disc',keys:['ドン・キホーテ','ドンキホーテ','don quijote','donki','ドンキ','唐吉訶德','驚安']},
+ {id:'bic',name:'Bic Camera ビックカメラ',cat:'elec',keys:['ビックカメラ','bic camera','bic','必酷']},
+ {id:'yodobashi',name:'Yodobashi ヨドバシカメラ',cat:'elec',keys:['ヨドバシ','yodobashi','友都八喜']},
+ {id:'uniqlo',name:'UNIQLO ユニクロ',cat:'fashion',keys:['ユニクロ','uniqlo','優衣庫']},
+ {id:'muji',name:'無印良品 MUJI',cat:'life',keys:['無印良品','muji','無印']},
+ {id:'daiso',name:'DAISO ダイソー',cat:'life',keys:['ダイソー','daiso','大創']},
+ {id:'loft',name:'LOFT ロフト',cat:'life',keys:['ロフト','loft']},
+ {id:'lawson',name:'LAWSON ローソン',cat:'cvs',keys:['ローソン','lawson','羅森']},
+ {id:'seven',name:'7-Eleven セブン-イレブン',cat:'cvs',keys:['セブン-イレブン','セブンイレブン','7-eleven','seven-eleven','7-11','711']},
+ {id:'famima',name:'FamilyMart ファミリーマート',cat:'cvs',keys:['ファミリーマート','familymart','全家']}
+];
+// 示範優惠券資料庫：region 空陣列＝全日本
+const CATALOG=[
+ {cid:'k1',brand:'donki',title:'滿 ¥10,000（稅前）折 ¥1,000',code:'DQ-DB-1000',from:'2026-12-01',to:'2027-03-31',region:[],note:'可和免稅一起用'},
+ {cid:'k2',brand:'donki',title:'大阪店限定 滿 ¥5,000 折 ¥500',code:'DQ-OSK-500',from:'2026-12-01',to:'2027-02-28',region:['大阪'],note:'道頓堀、心齋橋等店'},
+ {cid:'k3',brand:'donki',title:'沖繩店限定 滿 ¥5,000 送伴手禮',code:'DQ-OKA',from:'2026-12-01',to:'2027-05-31',region:['沖繩'],note:''},
+ {cid:'k4',brand:'matsukiyo',title:'免稅後再 7% OFF',code:'MK7-DB',from:'2026-11-01',to:'2027-04-30',region:[],note:'需出示護照'},
+ {cid:'k5',brand:'matsukiyo',title:'北海道店限定 滿 ¥8,000 再 3% OFF',code:'MK-HKD3',from:'2026-12-01',to:'2027-03-31',region:['北海道'],note:''},
+ {cid:'k6',brand:'sundrug',title:'免稅後 5% OFF',code:'SD5-DB',from:'2026-10-01',to:'2027-06-30',region:[],note:''},
+ {cid:'k7',brand:'cocokara',title:'最高 7% OFF（依金額）',code:'CK7-DB',from:'2026-12-01',to:'2027-03-31',region:[],note:''},
+ {cid:'k8',brand:'bic',title:'免稅 10% ＋ 最高 7% 折扣',code:'BIC-DB-7',from:'2026-09-01',to:'2027-08-31',region:[],note:'限海外旅客'},
+ {cid:'k9',brand:'yodobashi',title:'免稅再 5% OFF',code:'YD5-DB',from:'2026-12-01',to:'2027-02-28',region:[],note:''},
+ {cid:'k10',brand:'uniqlo',title:'滿 ¥10,000 送環保袋',code:'UQ-BAG',from:'2026-12-15',to:'2027-01-31',region:[],note:'免稅櫃台出示'},
+ {cid:'k11',brand:'muji',title:'滿 ¥5,000 九五折',code:'MJ95',from:'2026-12-01',to:'2027-01-15',region:[],note:''},
+ {cid:'k12',brand:'loft',title:'免稅後 5% OFF',code:'LF5',from:'2026-12-01',to:'2027-03-31',region:[],note:''},
+ {cid:'k13',brand:'daiso',title:'滿 ¥1,000 送購物袋',code:'',from:'2026-12-01',to:'2027-12-31',region:[],note:''},
+ {cid:'k14',brand:'seven',title:'指定飲料買一送一',code:'711-B1G1',from:'2026-12-10',to:'2027-01-10',region:[],note:'看店內 POP'},
+ {cid:'k15',brand:'lawson',title:'炸雞 ¥30 折價',code:'LW-30',from:'2026-12-01',to:'2026-12-31',region:[],note:''},
+ {cid:'k16',brand:'famima',title:'Famichiki 第二份半價',code:'FM-HALF',from:'2026-12-01',to:'2027-02-28',region:[],note:''}
+];
+// 示範地點：[店名, 往東公尺, 往下（南）公尺]
+const DEMO={
+ shinjuku:{label:'東京・新宿三丁目',stores:[['ドン・キホーテ 新宿東口本店',14,-9],['マツモトキヨシ 新宿三丁目店',-38,24],['ビックカメラ 新宿東口店',-70,52],['ユニクロ 新宿三丁目店',82,-48],['ローソン 新宿三丁目店',30,96],['純喫茶 さくら',-24,-110]]},
+ osaka:{label:'大阪・心齋橋筋',stores:[['マツモトキヨシ 心斎橋店',10,12],['サンドラッグ 心斎橋店',-45,30],['ダイソー 心斎橋店',60,-40],['ドン・キホーテ 道頓堀店',-30,-150],['ファミリーマート 心斎橋筋店',70,85]]},
+ sapporo:{label:'札幌・狸小路',stores:[['ドン・キホーテ 札幌狸小路本店',8,-6],['ココカラファイン 狸小路店',-52,14],['セブン-イレブン 狸小路店',40,60],['ロフト 札幌店',-120,190]]}
+};
+const KEY='coupon-radar-v1';
+let S;
+const seed=()=>({brands:[],trips:[],coupons:[
+ {id:uid(),brand:'donki',title:'滿 ¥10,000（稅前）折 ¥1,000',code:'DQ-SAMPLE-1000',exp:'2027-03-31',note:'結帳前出示；可和免稅一起用',used:false},
+ {id:uid(),brand:'matsukiyo',title:'免稅後再 7% OFF',code:'MK7-SAMPLE',exp:'2027-01-15',note:'需出示護照',used:false}],
+ wishes:[{id:uid(),text:'合利他命 EX Plus',target:'cat:drug',done:false},{id:uid(),text:'Lion 眼藥水',target:'cat:drug',done:false},{id:uid(),text:'Kit Kat 抹茶口味（大包裝）',target:'donki',done:false},{id:uid(),text:'行動電源 10000mAh',target:'cat:elec',done:false}]});
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.coupons)S=seed();
+S.trips=S.trips||[];S.brands=S.brands||[];S.wishes=S.wishes||[];
+const SCHEMA=1;S.v=SCHEMA;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('手機空間不足，這次沒存進去（截圖太大？）');return false}};
+
+const brands=()=>BRANDS.concat(S.brands);
+const brandOf=id=>brands().find(b=>b.id===id);
+const targetLabel=t=>t.startsWith('cat:')?'任何'+CATS[t.slice(4)]:(brandOf(t)?.name||'已刪除的品牌');
+
+/* ---------- 視覺小工具 ---------- */
+const ico=(id,cls='i')=>`<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const art=dest=>`<svg class="art" aria-hidden="true"><use href="#a-${ART[dest&&dest[0]]||'plane'}"/></svg>`;
+const short=b=>b?b.name.split(/\s(?=[^\x00-\x7F])/)[0]:'';
+const catOf=(b,cat)=>{const c=b?b.cat:cat;return CATCOL[c]?c:'other'};
+const stk=(b,cat)=>{const c=catOf(b,cat);return `<span class="stk" style="--c:${CATCOL[c]}">${ico('c-'+c)}${esc(b?short(b):CATS[c])}</span>`};
+const brandsIn=txt=>{const low=txt.toLowerCase();return brands().filter(b=>b.keys.some(k=>k&&low.includes(k.toLowerCase())))};
+
+/* ---------- 行程解析與優惠券配對 ---------- */
+const DAYRE=/^\s*(day\s*\d+|d\d+\b|第\s*[一二三四五六七八九十\d]+\s*天|\d{1,2}\s*[\/月]\s*\d{1,2}\s*日?)/i;
+function parseDays(text){
+ const days=[];let cur=null;
+ for(const raw of String(text||'').split(/\r?\n/)){const l=raw.trim();if(!l)continue;
+  const m=l.match(DAYRE);
+  if(m||!cur){cur={label:m?m[1].replace(/\s+/g,' '):'行程',text:''};days.push(cur);if(m){const rest=l.slice(m[0].length).replace(/^[\s:：、.\-–]+/,'');if(rest)cur.text+=rest+'\n';continue}}
+  cur.text+=l+'\n';}
+ return days;
+}
+function icsToText(t){
+ const out=[];for(const ev of t.split('BEGIN:VEVENT').slice(1)){const g=k=>(ev.match(new RegExp('^'+k+'[^:]*:(.*)$','m'))||[])[1]||'';const ds=g('DTSTART').slice(0,8);
+  out.push(`${ds?(+ds.slice(4,6))+'/'+(+ds.slice(6,8)):''} ${g('SUMMARY')} ${g('LOCATION')} ${g('DESCRIPTION')}`.replace(/\\n/g,' ').replace(/\\,/g,',').trim())}
+ return out.join('\n');
+}
+function suggest(trip){
+ const days=parseDays(trip.text),lowDays=days.map(d=>(d.label+' '+d.text).toLowerCase());
+ const firstDay=(keys)=>{for(let i=0;i<days.length;i++){const k=keys.find(k=>k&&lowDays[i].includes(k.toLowerCase()));if(k)return{i,k}}return null};
+ const pool=CATALOG.map(c=>({key:'db:'+c.cid,brand:c.brand,title:c.title,from:c.from,to:c.to,region:c.region,src:'資料庫',c}))
+  .concat(S.coupons.filter(c=>!c.catId&&!c.used).map(c=>({key:'own:'+c.id,brand:c.brand,title:c.title,from:'',to:c.exp,region:[],src:'我的券',c})));
+ const out=[];
+ for(const p of pool){
+  const b=brandOf(p.brand);if(!b)continue;
+  if(p.from&&p.from>trip.end)continue;
+  if(p.to&&p.to<trip.start)continue;
+  if(p.region.length&&!p.region.some(r=>trip.dest.includes(r)))continue;
+  let score=0,why=[];
+  const hb=firstDay(b.keys);if(hb){score+=3;why.push(`${days[hb.i].label} 提到「${hb.k}」`)}
+  const hc=firstDay(CATKEYS[b.cat]||[]);if(!hb&&hc){score+=1;why.push(`${days[hc.i].label} 有「${hc.k}」`)}
+  if(p.region.length){score+=2;why.push(p.region.join('、')+'限定')}
+  if(!score)continue;
+  if(p.to&&p.to<trip.end)why.push(`${md(p.to)} 到期，要趁早用`);
+  out.push({...p,score,why:why.join('・')});
+ }
+ return out.sort((a,b)=>b.score-a.score);
+}
+function adopt(sg){ // 把建議轉成實際存在 S.coupons 的券，回傳 id
+ if(sg.key.startsWith('own:'))return sg.c.id;
+ const ex=S.coupons.find(c=>c.catId===sg.c.cid);if(ex)return ex.id;
+ const id=uid();S.coupons.push({id,catId:sg.c.cid,brand:sg.c.brand,title:sg.c.title,code:sg.c.code,exp:sg.c.to,note:sg.c.note,used:false});return id;
+}
+function tripState(t){
+ const now=today();
+ if(now<t.start)return{k:'soon',n:diff(now,t.start),txt:`還有 ${diff(now,t.start)} 天`};
+ if(now<=t.end)return{k:'on',n:diff(t.start,now)+1,total:diff(t.start,t.end)+1,txt:`旅行中・第 ${diff(t.start,now)+1} 天`};
+ return{k:'past',txt:'已結束'};
+}
+const sortedTrips=()=>[...S.trips].sort((a,b)=>{const sa=tripState(a).k==='past',sb=tripState(b).k==='past';return sa-sb||(sa?b.start.localeCompare(a.start):a.start.localeCompare(b.start))});
+
+/* 每日時間軸 */
+function timeline(t,full){
+ const total=diff(t.start,t.end)+1,st=tripState(t),nowI=st.k==='on'?st.n-1:-1;
+ let days=parseDays(t.text);
+ if(!days.length)days=Array.from({length:Math.min(total,14)},(_,i)=>({label:'Day '+(i+1),text:''}));
+ const shown=full?days:days.slice(0,5);
+ return `<ol class="tl${full?' full':''}">${shown.map((d,i)=>{
+  const tags=brandsIn(d.label+' '+d.text),txt=d.text.trim();
+  return `<li class="${i===nowI?'now':''}"><div class="tlc"><div class="tlh"><b>${esc(d.label)}</b><small>${i<total?md(addDays(t.start,i)):''}${i===nowI?'・今天':''}</small></div>${txt?`<p>${esc(full?txt:txt.split('\n')[0])}</p>`:''}${tags.length?`<div class="stks">${(full?tags:tags.slice(0,3)).map(b=>stk(b)).join('')}</div>`:''}</div></li>`}).join('')}</ol>${!full&&days.length>5?`<p class="more">…還有 ${days.length-5} 天</p>`:''}`;
+}
+
+function renderHome(){
+ const ts=sortedTrips(),next=ts.find(t=>tripState(t).k!=='past');
+ const bk=backupDue();
+ $('#bkBanner').innerHTML=bk?`<div class="bkb rise"><p>${esc(bk)}</p><div class="btns"><button class="ghost" data-backup>現在備份</button><button class="ghost" id="bkLater">稍後</button></div></div>`:'';
+ if(next){
+  const st=tripState(next),total=diff(next.start,next.end)+1,cn=next.coupons.filter(id=>S.coupons.some(c=>c.id===id&&!c.used)).length;
+  const cd=st.k==='on'?`<span>第</span><b>${st.n}</b><span>天 / 共 ${st.total} 天</span>`:st.n===0?`<b>今天</b><span>出發！</span>`:`<span>還有</span><b>${st.n}</b><span>天</span>`;
+  $('#homeTop').innerHTML=`<div class="folder rise" data-trip="${next.id}">
+   <div class="ftab">${art(next.dest)}${esc(next.name)}</div><span class="fdays">${total} 天</span>
+   <div class="fbody">
+    <div class="cdrow"><div><p class="kick">${st.k==='on'?'正在旅行':'下一趟旅行'}・${esc(next.dest.join('、'))}</p><div class="cd">${cd}</div><p class="sub">${md(next.start)} – ${md(next.end)}・已配對 ${cn} 張券</p></div>
+     <div class="pol" style="--r:5deg;--pbg:var(--tape-yellow)">${art(next.dest)}<span>${esc(next.dest[0]||'')} ♡</span></div></div>
+    ${st.k==='on'?`<div class="prog">${Array.from({length:Math.min(st.total,14)},(_,i)=>`<i class="${i<st.n?'f':''}"></i>`).join('')}</div>`:''}
+    ${timeline(next,false)}
+    <button class="btn-pri" data-trip="${next.id}">看這趟的優惠券 ${ico('i-arrow')}</button>
+   </div></div>`;
+ }else{
+  $('#homeTop').innerHTML=`<div class="card hello rise">
+   <div class="pols"><div class="pol" style="--r:-7deg;--pbg:var(--tape-pink)">${art(['東京'])}<span>Tokyo</span></div><div class="pol" style="--r:6deg;--pbg:var(--tape-yellow)">${art(['京都'])}<span>Kyoto</span></div><span class="stamp">JAPAN</span></div>
+   <p>還沒有排定的旅行。新增一趟、貼上行程，我會把用得到的優惠券整理好。</p>
+   <div class="btns"><button class="btn-pri" data-newtrip>新增旅行 ${ico('i-arrow')}</button><button class="btn-lil" id="demoTrip">載入示範行程</button></div></div>`;
+ }
+ $('#tripList').innerHTML=ts.length?ts.map(t=>{const st=tripState(t);
+  return `<button class="trip rise${st.k==='past'?' past':''}" data-trip="${t.id}"><span class="thumb">${art(t.dest)}</span><span class="tx"><strong>${esc(t.name)}</strong><small>${esc(t.dest.join('、'))}・${md(t.start)}–${md(t.end)}・${t.coupons.length} 張券</small></span><span class="cnt">${st.k==='soon'?`<b>${st.n}</b>天後`:st.k==='on'?`<b>D${st.n}</b>旅行中`:'回顧 →'}</span></button>`}).join(''):'<div class="empty">還沒有旅行。</div>';
+ $('#tripCount').textContent=ts.length?`${ts.filter(t=>tripState(t).k!=='past').length} 趟未完成`:'';
+}
+
+/* ---------- 新增／編輯旅行 ---------- */
+let draft=null,draftSug=[];
+function openTripForm(t){
+ draft=t?{...t,dest:[...t.dest]}:{id:null,name:'',dest:['東京'],start:addDays(null,14),end:addDays(null,18),text:'',coupons:[],why:{}};
+ draftSug=[];openTripId=null;sheetStore=null;
+ $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${t?'編輯':'新的一頁'}</p><h2>${t?'編輯<em>旅行</em>':'新增<em>旅行</em>'}</h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
+ <form class="pb" id="tripForm" style="display:grid;gap:14px">
+  <label class="fl">旅行名稱<input id="tName" required value="${esc(draft.name)}" placeholder="例：東京冬季購物"></label>
+  <div class="fl">目的地（可多選）<div class="chips" id="tDest">${CITIES.map(c=>`<button type="button" class="chip${draft.dest.includes(c)?' on':''}" data-city="${c}">${c}</button>`).join('')}</div></div>
+  <div class="row2"><label class="fl">出發<input id="tStart" type="date" required value="${draft.start}"></label><label class="fl">回程<input id="tEnd" type="date" required value="${draft.end}"></label></div>
+  <label class="fl">行程內容<textarea id="tText" rows="7" placeholder="每天一行開頭寫 Day 1、12/20 或 第1天，例如：&#10;Day 1 新宿 逛唐吉訶德買零食&#10;Day 2 上野 藥妝補貨&#10;Day 3 秋葉原 Bic Camera">${esc(draft.text)}</textarea></label>
+  <label class="fl">或上傳行程檔（.txt／.csv／.md／行事曆 .ics）<input id="tFile" type="file" accept=".txt,.csv,.md,.ics,text/plain,text/csv,text/calendar"></label>
+  <button type="button" class="btn-lil" id="tMatch">依行程比對優惠券</button>
+  <div id="tSug"></div>
+  <button class="btn-pri">儲存行程 ${ico('i-arrow')}</button>
+ </form>`;
+ $('#sheet').classList.add('on');$('#pane').scrollTop=0;
+}
+function readDraft(){draft.name=$('#tName').value.trim();draft.start=$('#tStart').value;draft.end=$('#tEnd').value;draft.text=$('#tText').value;if(draft.end<draft.start)draft.end=draft.start}
+function renderSug(){
+ readDraft();draftSug=suggest(draft);
+ const had=new Set(draft.coupons);
+ $('#tSug').innerHTML=draftSug.length?`<p class="hand" style="margin:0 0 8px">找到 ${draftSug.length} 張適合這趟的券，勾選的會放進這趟旅行：</p>`+draftSug.map((s,i)=>{const b=brandOf(s.brand),on=!draft.id||had.has(s.key.startsWith('own:')?s.c.id:(S.coupons.find(c=>c.catId===s.c.cid)||{}).id);
+  return `<label class="sg"><input type="checkbox" data-sg="${i}" ${on?'checked':''}><span><b>${esc(short(b))}：${esc(s.title)}</b><span class="why">${esc(s.why)}</span><small>來源：${s.src}${s.to?'・到期 '+esc(s.to):''}</small></span></label>`}).join(''):'<div class="empty" style="padding:10px">行程裡沒有對應到的店或購物類別。可以寫上店名（例如「唐吉訶德」「Bic Camera」）或「藥妝」「電器」。</div>';
+}
+function saveTrip(){
+ readDraft();if(!draft.name){toast('請填旅行名稱');return}
+ if(!draft.dest.length)draft.dest=['其他'];
+ if(!draftSug.length)renderSug();
+ const picks=[...document.querySelectorAll('[data-sg]')].filter(x=>x.checked).map(x=>draftSug[+x.dataset.sg]);
+ draft.coupons=[];draft.why={};
+ for(const s of picks){const id=adopt(s);if(!draft.coupons.includes(id)){draft.coupons.push(id);draft.why[id]=s.why}}
+ if(draft.id){const i=S.trips.findIndex(t=>t.id===draft.id);S.trips[i]=draft}else{draft.id=uid();S.trips.push(draft);S.needBackup=true}
+ const id=draft.id;draft=null;all();openTrip(id);toast(`已儲存，放入 ${picks.length} 張優惠券`);
+}
+
+/* ---------- 旅行詳情（結束後顯示回顧明信片） ---------- */
+let openTripId=null;
+function recap(t,mine,days){
+ const total=diff(t.start,t.end)+1,used=mine.filter(c=>c.used).length,shops=new Set();
+ days.forEach(d=>brandsIn(d.label+' '+d.text).forEach(b=>shops.add(b.id)));
+ return `<div class="post rise"><div class="pimg">${art(t.dest)}<span class="stamp">${esc(t.dest[0]||'JAPAN')}<br>${md(t.start)}</span></div>
+  <h3 class="ptitle">${esc(t.name)}</h3><p class="hand">${total} 天的購物小旅行・${md(t.start)}–${md(t.end)}</p>
+  <div class="pstats"><div><b>${total}</b><small>天</small></div><div><b>${shops.size}</b><small>間店</small></div><div><b>${used}/${mine.length}</b><small>券已使用</small></div></div></div>
+  <p class="note" style="text-align:center;margin-top:8px">截圖就能分享這張明信片</p>`;
+}
+function openTrip(id){
+ const t=S.trips.find(t=>t.id===id);if(!t)return closeSheet();
+ openTripId=id;sheetStore=null;
+ const pend=c=>c.source==='muse'&&!c.verified?0:1;
+ const st=tripState(t),mine=t.coupons.map(id=>S.coupons.find(c=>c.id===id)).filter(Boolean).sort((a,b)=>pend(a)-pend(b));
+ const more=suggest(t).filter(s=>!t.coupons.includes(s.key.startsWith('own:')?s.c.id:(S.coupons.find(c=>c.catId===s.c.cid)||{}).id));
+ const days=parseDays(t.text);
+ $('#pane').innerHTML=`<div class="ph"><span class="thumb">${art(t.dest)}</span><div class="phx"><p class="kick">${st.txt}</p><h2>${esc(t.name)}</h2><p>${esc(t.dest.join('、'))}・${md(t.start)}–${md(t.end)}</p></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
+ <div class="pb">
+  ${st.k==='past'?recap(t,mine,days):''}
+  <h3>這趟的<em>優惠券</em>（${mine.length}）</h3>
+  ${mine.length?mine.map(c=>cpCard(c,true,t.why?.[c.id],t.id)).join(''):'<div class="empty" style="padding:10px">還沒有放進優惠券。</div>'}
+  ${more.length?`<h3>還可以<em>加入</em>（${more.length}）</h3>`+more.map((s,i)=>`<div class="sg"><span style="flex:1"><b>${esc(short(brandOf(s.brand)))}：${esc(s.title)}</b><span class="why">${esc(s.why)}</span></span><button class="ghost" data-addsg="${i}">加入</button></div>`).join(''):''}
+  <h3>交給 <em>Muse</em> 找優惠</h3>
+  <div class="bkcard">
+   <p>① 複製指令 → ② 貼到 Muse（或其他 AI 助理）→ ③ 把回覆整段貼回這裡。AI 找到的優惠可能過期或有誤，匯入後會標「待確認」。</p>
+   <div class="btns"><button class="btn-pri" id="museCopy">複製指令</button></div>
+   <textarea id="museOut" rows="5" readonly hidden></textarea>
+   <label class="fl">貼上 Muse 的回覆<textarea id="museIn" rows="4" placeholder="整段貼上即可，會自動找出 json 區塊"></textarea></label>
+   <button class="ghost" id="museRead" style="justify-self:start">讀取結果</button>
+   <div id="musePrev"></div>
+  </div>
+  <h3>每日<em>行程</em></h3>
+  ${days.length?timeline(t,true):'<div class="empty" style="padding:10px">沒有行程內容。</div>'}
+  <div class="acts" style="margin-top:16px"><button class="ghost" data-edittrip="${t.id}">編輯行程</button><button class="ghost" data-deltrip="${t.id}">刪除旅行</button></div>
+ </div>`;
+ $('#pane')._more=more;
+ $('#sheet').classList.add('on');$('#pane').scrollTop=0;
+ qrs();
+}
+
+/* ---------- 到店定位 ---------- */
+function match(tags){
+ const txt=['name','brand','brand:ja','brand:en','name:ja','name:en','name:zh'].map(k=>tags[k]||'').join('|').toLowerCase();
+ const b=brands().find(b=>b.keys.some(k=>k&&txt.includes(k.toLowerCase())));
+ return {brand:b,cat:b?.cat||OSMCAT[tags.shop]||OSMCAT[tags.amenity]||'other'};
+}
+function hits(brand,cat){
+ const now=today();
+ const cps=brand?S.coupons.filter(c=>c.brand===brand.id&&!c.used&&(!c.exp||c.exp>=now)):[];
+ const ws=S.wishes.filter(w=>!w.done&&((brand&&w.target===brand.id)||w.target==='cat:'+cat));
+ return {cps,ws};
+}
+const R=6371e3,RAD=Math.PI/180;
+let stores=[];
+const status=t=>$('#status').textContent=t;
+function getPos(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('no-geo'));const t=setTimeout(()=>no(new Error('timeout')),9000);try{navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:8000,maximumAge:15000})}catch(e){clearTimeout(t);no(e)}})}
+async function overpass(lat,lon){
+ const q=`[out:json][timeout:15];(nwr(around:90,${lat},${lon})[name][shop];nwr(around:90,${lat},${lon})[name][amenity~"^(restaurant|cafe|fast_food|pharmacy)$"];);out center 60;`;
+ const ac=new AbortController();const t=setTimeout(()=>ac.abort(),14000);
+ const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
+ clearTimeout(t);if(!r.ok)throw new Error('overpass '+r.status);
+ const j=await r.json();
+ return j.elements.map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
+  return{name:e.tags.name,tags:e.tags,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).sort((a,b)=>a.d-b.d).slice(0,12);
+}
+async function locate(){
+ const go=$('#go');go.disabled=true;$('#demoBox').hidden=true;status('取得位置中…');
+ let pos;
+ try{pos=await getPos()}catch(e){go.disabled=false;showDemo('這裡拿不到定位（預覽環境會擋住，或你沒有允許定位）。先選一個示範位置試試：');return}
+ status(`已定位（誤差約 ${Math.round(pos.accuracy)}m），查詢附近店鋪…`);
+ try{stores=await overpass(pos.latitude,pos.longitude);$('#srcNote').textContent='資料：© OpenStreetMap';finish(pos.accuracy)}
+ catch(e){showDemo('已取得位置，但查不到店鋪資料（網路或 OSM 伺服器忙）。先用示範位置：')}
+ go.disabled=false;
+}
+function showDemo(msg){
+ $('#demoMsg').textContent=msg;
+ $('#demoChips').innerHTML=Object.entries(DEMO).map(([k,v])=>`<button class="chip" data-d="${k}">${esc(v.label)}</button>`).join('');
+ $('#demoBox').hidden=false;status('使用示範位置');
+}
+function useDemo(k){
+ stores=DEMO[k].stores.map(([name,dx,dy])=>({name,tags:{name},d:Math.round(Math.hypot(dx,dy)),sx:dx,sy:dy})).sort((a,b)=>a.d-b.d);
+ document.querySelectorAll('#demoChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.d===k));
+ $('#srcNote').textContent='示範位置與距離為示意';finish(20);
+}
+function finish(acc){
+ stores.forEach(s=>Object.assign(s,match(s.tags)));
+ renderStores();
+ const n=stores[0];
+ if(!n){status('附近 90m 內沒找到店鋪，可以手動選品牌');return}
+ const h=hits(n.brand,n.cat);
+ status(`最近的是「${n.name}」，約 ${n.d}m`);
+ if(n.d<=Math.max(40,acc)&&(h.cps.length||h.ws.length)){try{navigator.vibrate?.([80,60,80])}catch(e){}openSheet(n)}
+}
+function renderStores(){
+ $('#stores').innerHTML=stores.length?stores.map((s,i)=>{const h=hits(s.brand,s.cat),hit=h.cps.length||h.ws.length;
+  return `<button class="store rise${hit?' hit':''}" data-i="${i}"><span class="dist">${s.d}<small>m</small></span><span class="tx"><b>${esc(s.name)}</b><span class="stks">${stk(s.brand,s.cat)}${h.cps.length?`<span class="tag">${h.cps.length} 張券</span>`:''}${h.ws.length?`<span class="tag tw">清單 ${h.ws.length}</span>`:''}</span></span>${ico('i-arrow')}</button>`}).join(''):'<div class="empty">附近沒有店鋪資料。</div>';
+ // 地圖貼紙：依相對方位擺放，避開中間按鈕
+ const placed=[],cl=(v,m)=>Math.max(-m,Math.min(m,v));
+ $('#mapStk').innerHTML=stores.slice(0,6).map((s,i)=>{
+  if(s.sx==null)return '';
+  let x=s.sx*1.1,y=s.sy*1.1;const r=Math.hypot(x,y);
+  if(r<130){x=r?x*130/r:130;y=r?y*130/r:0}
+  x=cl(x,115);y=cl(y,125);
+  for(let k=0;k<6;k++){const p=placed.find(p=>Math.abs(p.x-x)<112&&Math.abs(p.y-y)<34);if(!p)break;y=cl(y+(y>=p.y?36:-36),125)}
+  placed.push({x,y});
+  const h=hits(s.brand,s.cat),c=catOf(s.brand,s.cat);
+  return `<button class="mstk${h.cps.length||h.ws.length?' hit':''}" data-i="${i}" style="left:calc(50% + ${x.toFixed(0)}px);top:calc(50% + ${y.toFixed(0)}px);--r:${i%2?3:-3}deg;--c:${CATCOL[c]}">${ico('c-'+c)}${esc(s.brand?short(s.brand):s.name)}</button>`}).join('');
+}
+
+/* 優惠券：列表用橫式票根，抽屜裡用直式票根（含 QR） */
+function cpCard(c,inSheet,why,tripId){
+ const b=brandOf(c.brand),cat=catOf(b,'other'),soon=c.exp&&c.exp<=addDays(null,7);
+ const meta=`${c.exp?`<span class="${soon&&!c.used?'soon':''}">到期 ${esc(c.exp)}</span>`:'無期限'}${c.note?' · '+esc(c.note):''}`;
+ const stamp=c.used?'<span class="used-stamp">USED</span>':'';
+ const pend=c.source==='muse'&&!c.verified;
+ const museTag=pend?'<div class="stks"><span class="tag muse">Muse 找到・待確認</span></div>':'';
+ const museActs=(pend?`<button class="ghost" data-verify="${c.id}">確認無誤</button>`:'')+(safeUrl(c.url)?`<a class="ghost" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">來源網頁</a>`:'');
+ why=why||'';
+ // 列表與旅行頁：精簡橫式票根；按「出示」才開 QR
+ if(!inSheet||tripId)return `<div class="tkw rise"><div class="tk${c.used?' used':''}" style="--c:${CATCOL[cat]}"><div class="stub">${ico('c-'+cat)}</div><div class="tkb"><small class="bn">${esc(b?.name||'已刪除的品牌')}</small><h3>${esc(c.title)}</h3><div class="meta">${meta}</div>${museTag}${why?`<span class="why">${esc(why)}</span>`:''}
+  <div class="acts"><button class="ghost" data-show="${c.id}">出示</button><button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${tripId?`<button class="ghost" data-rmtrip="${c.id}">移出這趟</button>`:`<button class="ghost" data-delc="${c.id}">刪除</button>`}${museActs}</div></div>${stamp}</div></div>`;
+ return `<div class="tkw rise"><div class="tkv${c.used?' used':''}">${stk(b,cat)}<h3>${esc(c.title)}</h3><div class="meta">${meta}</div>${museTag}${why?`<span class="why">${esc(why)}</span>`:''}
+  ${c.code||c.img?`<div class="perf"></div><div class="bot">${c.code?`<div class="qr" data-qr="${esc(c.code)}"></div><div class="code">${esc(c.code)}</div>`:''}${c.img?`<img class="shot" src="${esc(c.img)}" alt="優惠券截圖">`:''}</div>`:''}
+  <div class="acts"><button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${museActs}</div>${stamp}</div></div>`;
+}
+let sheetStore=null;
+function openSheet(s){
+ sheetStore=s;openTripId=null;draft=null;const h=hits(s.brand,s.cat);
+ $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${s.d!=null?'距離約 '+s.d+'m':'出示優惠'}</p><h2>${esc(s.name)}</h2><div class="stks">${stk(s.brand,s.cat)}</div></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
+ <div class="pb"><h3>可以用的<em>優惠券</em>（${h.cps.length}）</h3>${h.cps.length?h.cps.map(c=>cpCard(c,true)).join(''):`<div class="empty" style="padding:10px">${s.brand?'這個品牌還沒有存券。':'這間店沒對應到品牌，可在「優惠券」頁新增自訂品牌。'}</div>`}
+ <h3>別忘了<em>買</em>（${h.ws.length}）</h3>${h.ws.length?`<div class="nb">${h.ws.map(wRow).join('')}</div>`:'<div class="empty" style="padding:10px">清單裡沒有要在這裡買的東西。</div>'}</div>`;
+ $('#sheet').classList.add('on');$('#pane').scrollTop=0;qrs();
+}
+function qrs(){$('#pane').querySelectorAll('[data-qr]').forEach(el=>{try{new QRCode(el,{text:el.dataset.qr,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.remove()}})}
+const closeSheet=()=>{$('#sheet').classList.remove('on');sheetStore=null;openTripId=null;draft=null};
+const wRow=w=>`<label class="wi${w.done?' done':''}"><input type="checkbox" data-w="${w.id}" ${w.done?'checked':''}><span>${esc(w.text)}<small>${esc(targetLabel(w.target))}</small></span><button type="button" class="x" data-delw="${w.id}" aria-label="刪除">×</button></label>`;
+
+function fillSelects(){
+ const bo=brands().map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+ $('#cpBrand').innerHTML=bo;$('#manBrand').innerHTML=bo;
+ $('#wTarget').innerHTML=`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>`<option value="cat:${k}">任何${v}</option>`).join('')}</optgroup><optgroup label="指定品牌">${bo}</optgroup>`;
+ $('#brCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+}
+function renderCp(){
+ const L=[...S.coupons].sort((a,b)=>(a.used-b.used)||((a.exp||'9')>(b.exp||'9')?1:-1));
+ $('#cpList').innerHTML=L.length?L.map(c=>cpCard(c,false)).join(''):'<div class="empty">還沒有優惠券。</div>';
+ $('#cpCount').textContent=`${S.coupons.filter(c=>!c.used).length} 張可用`;
+}
+function renderW(){
+ const L=[...S.wishes].sort((a,b)=>a.done-b.done);
+ $('#wList').innerHTML=L.length?L.map(wRow).join(''):'<div class="empty">清單是空的。</div>';
+ $('#wCount').textContent=`${S.wishes.filter(w=>!w.done).length} 項未買`;
+}
+function all(){save();renderHome();renderCp();renderW();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
+
+let undo=null,tt;
+function toast(msg,fn){$('#toastMsg').textContent=msg;undo=fn||null;$('#toastUndo').style.display=fn?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
+$('#toastUndo').onclick=()=>{if(undo)undo();$('#toast').classList.remove('on')};
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.72))};im.onerror=no;im.src=u})}
+
+function demoTrip(){
+ const s=addDays(null,8),d=i=>md(addDays(s,i));
+ openTripForm();
+ $('#tName').value='東京冬季購物（示範）';$('#tStart').value=s;$('#tEnd').value=addDays(s,4);
+ $('#tText').value=`Day 1 ${d(0)} 抵達成田 → 新宿飯店，晚上逛唐吉訶德買零食\nDay 2 ${d(1)} 淺草、上野阿美橫町，藥妝補貨（松本清）\nDay 3 ${d(2)} 秋葉原 Bic Camera 看相機，順路 Yodobashi\nDay 4 ${d(3)} 銀座 UNIQLO、無印良品\nDay 5 ${d(4)} 回程，去機場前在 7-11 買伴手禮`;
+ renderSug();
+}
+
+/* ---------- 資料備份（v2） ---------- */
+const DATA_KEYS=['trips','coupons','wishes','brands'];
+function backupDue(){
+ if(!S.trips.length)return '';
+ if(S.backupSnooze&&S.backupSnooze>today())return '';
+ if(!S.lastBackupAt)return '資料只存在這支手機，建議先備份一次。';
+ const d=diff(S.lastBackupAt.slice(0,10),today());
+ if(S.needBackup)return '新增了旅行，記得備份一下。';
+ if(d>=14)return `已經 ${d} 天沒有備份了。`;
+ return '';
+}
+const lastBackupTxt=()=>{if(!S.lastBackupAt)return '還沒備份過';const d=diff(S.lastBackupAt.slice(0,10),today());return `上次備份：${d?d+' 天前':'今天'}（${S.lastBackupAt.slice(0,10)}）`};
+const backupJson=()=>JSON.stringify({app:'trip-coupon',schemaVersion:SCHEMA,exportedAt:new Date().toISOString(),data:Object.fromEntries(DATA_KEYS.map(k=>[k,S[k]]))});
+const backupName=()=>`trip-coupon-backup-${today()}.json`;
+function markBackup(){S.lastBackupAt=new Date().toISOString();S.needBackup=false;S.backupSnooze='';save();renderHome();const el=$('#bkLast');if(el)el.textContent=lastBackupTxt()}
+let pendingImport=null,confirmReplace=false;
+function openBackup(){
+ sheetStore=null;openTripId=null;draft=null;pendingImport=null;confirmReplace=false;
+ const n=S.coupons.filter(c=>c.img).length;
+ $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick" id="bkLast">${esc(lastBackupTxt())}</p><h2>資料<em>備份</em></h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
+ <div class="pb">
+  <h3>匯出<em>備份</em></h3>
+  <div class="bkcard">
+   <p>把 ${S.trips.length} 趟旅行、${S.coupons.length} 張優惠券${n?`（含 ${n} 張截圖）`:''}、${S.wishes.length} 項清單存成一個檔案。iPhone 選「儲存到檔案」→ iCloud 雲碟；Android 存到 Google 雲端硬碟。</p>
+   <div class="btns"><button class="btn-pri" id="bkExport">匯出備份檔</button><button class="btn-lil" id="bkCopy">複製成文字</button></div>
+   <textarea id="bkOut" rows="4" readonly hidden></textarea>
+  </div>
+  <h3>從備份<em>還原</em></h3>
+  <div class="bkcard">
+   <label class="fl">選擇備份檔（.json）<input id="bkFile" type="file" accept=".json,application/json,text/plain"></label>
+   <label class="fl">或貼上備份文字<textarea id="bkText" rows="4" placeholder='{"app":"trip-coupon", ...}'></textarea></label>
+   <button class="ghost" id="bkRead" style="justify-self:start">讀取備份</button>
+   <div id="bkPrev"></div>
+  </div>
+ </div>`;
+ $('#sheet').classList.add('on');$('#pane').scrollTop=0;
+}
+async function exportBackup(){
+ const json=backupJson(),name=backupName();
+ const blob=new Blob([json],{type:'application/json'});
+ try{
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'旅行手帳備份'});markBackup();toast('備份完成');return}
+ }catch(e){if(e.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);markBackup();toast('已下載 '+name)}
+ catch(e){copyBackup()}
+}
+async function copyBackup(){
+ const json=backupJson();
+ try{await navigator.clipboard.writeText(json);markBackup();toast('已複製，貼到備忘錄或寄給自己');return}catch(e){}
+ const o=$('#bkOut');if(!o)return;o.hidden=false;o.value=json;o.focus();o.select();toast('無法自動複製，請手動全選複製這段文字');markBackup();
+}
+function parseBackup(txt){
+ let j;try{j=JSON.parse(String(txt).trim())}catch(e){throw new Error('讀不懂這個內容，不是有效的備份檔。')}
+ if(!j||j.app!=='trip-coupon'||typeof j.data!=='object')throw new Error('這不是旅行手帳的備份檔。');
+ if((+j.schemaVersion||0)>SCHEMA)throw new Error('這份備份來自較新的版本，請先更新 App 再匯入。');
+ const ok={trips:t=>t&&t.id&&t.name&&t.start&&t.end&&Array.isArray(t.dest)&&Array.isArray(t.coupons),coupons:c=>c&&c.id&&c.brand&&c.title,wishes:w=>w&&w.id&&w.text&&w.target,brands:b=>b&&b.id&&b.name&&Array.isArray(b.keys)};
+ const data={};let skip=0;
+ for(const k of DATA_KEYS){const arr=Array.isArray(j.data[k])?j.data[k]:[];data[k]=arr.filter(ok[k]);skip+=arr.length-data[k].length}
+ data.trips.forEach(t=>{t.text=t.text||'';t.why=t.why||{}});
+ return{data,skip,at:j.exportedAt||''};
+}
+function showImport(txt){
+ confirmReplace=false;
+ try{pendingImport=parseBackup(txt)}catch(e){pendingImport=null;$('#bkPrev').innerHTML=`<div class="bkprev"><b class="soon">${esc(e.message)}</b></div>`;return}
+ const d=pendingImport.data;
+ $('#bkPrev').innerHTML=`<div class="bkprev"><b>備份內容${pendingImport.at?'（'+esc(pendingImport.at.slice(0,10))+'）':''}</b><ul><li>${d.trips.length} 趟旅行</li><li>${d.coupons.length} 張優惠券</li><li>${d.wishes.length} 項想買清單</li><li>${d.brands.length} 個自訂品牌</li></ul>${pendingImport.skip?`<p class="note" style="margin-top:6px">有 ${pendingImport.skip} 筆格式不完整，會略過。</p>`:''}
+  <div class="btns" style="margin-top:12px"><button class="btn-pri" id="bkMerge">合併</button><button class="ghost" id="bkReplace" style="min-height:50px">覆蓋全部</button></div>
+  <p class="note" style="margin-top:8px">合併：保留手機上現有資料，只加入備份裡沒有的。覆蓋：手機上的資料會被備份取代。</p></div>`;
+}
+function applyImport(mode){
+ if(!pendingImport)return;
+ const snap=JSON.stringify(S),d=JSON.parse(JSON.stringify(pendingImport.data));let added=0;
+ if(mode==='replace'){for(const k of DATA_KEYS)S[k]=d[k];added=d.trips.length+d.coupons.length+d.wishes.length+d.brands.length}
+ else{
+  const remap={},cat=new Map(S.coupons.filter(c=>c.catId).map(c=>[c.catId,c.id]));
+  d.coupons=d.coupons.filter(c=>{if(c.catId&&cat.has(c.catId)&&cat.get(c.catId)!==c.id){remap[c.id]=cat.get(c.catId);return false}return true});
+  d.trips.forEach(t=>{t.coupons=[...new Set(t.coupons.map(id=>remap[id]||id))];t.why=Object.fromEntries(Object.entries(t.why).map(([k,v])=>[remap[k]||k,v]))});
+  for(const k of DATA_KEYS){const ids=new Set(S[k].map(x=>x.id)),add=d[k].filter(x=>!ids.has(x.id));S[k].push(...add);added+=add.length}
+ }
+ if(!save()){S=JSON.parse(snap);save();toast('手機空間不足，沒有匯入。');return}
+ closeSheet();fillSelects();all();
+ toast(mode==='replace'?'已用備份覆蓋全部資料':`已合併，新增 ${added} 筆`,()=>{S=JSON.parse(snap);save();fillSelects();all()});
+}
+
+/* ---------- 交給 Muse 找優惠（v3） ---------- */
+const safeUrl=u=>{try{const x=new URL(String(u||''));return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}};
+const MUSECAT={drugstore:'drug',pharmacy:'drug',cosmetics:'drug',discount:'disc',souvenir:'disc',department:'disc',variety:'disc',electronics:'elec',camera:'elec',lifestyle:'life',stationery:'life',convenience:'cvs',fashion:'fashion',clothes:'fashion',food:'food',restaurant:'food',cafe:'food'};
+const REGION={tokyo:'東京',osaka:'大阪',kyoto:'京都',hokkaido:'北海道',sapporo:'北海道',fukuoka:'福岡',okinawa:'沖繩',nagoya:'名古屋','沖縄':'沖繩','東京都':'東京','大阪府':'大阪','京都府':'京都','福岡県':'福岡','沖縄県':'沖繩','北海道':'北海道'};
+const normRegion=r=>{r=String(r||'').trim();if(CITIES.includes(r)&&r!=='其他')return r;return REGION[r.toLowerCase()]||REGION[r]||null};
+const FORMATS=['QR','EAN13','CODE128','PDF417','TEXT'];
+function musePrompt(t){
+ const days=parseDays(t.text).map(d=>`${d.label} ${d.text.trim().replace(/\n/g,' ')}`).join('\n')||'（尚未填寫）';
+ const ws=S.wishes.filter(w=>!w.done).map(w=>`${w.text}（${targetLabel(w.target)}）`).join('、')||'無';
+ return `請幫我找以下日本旅行可用的店家優惠（免稅、折扣券、會員或訪日旅客優惠）。只要旅行期間有效、有官方或可信來源的活動。
+旅行：${t.name}，${t.start} ~ ${t.end}
+目的地：${t.dest.join('、')}
+行程：
+${days}
+想買：${ws}
+
+請只回傳一個 \`\`\`json 區塊，格式如下。找不到的欄位留空字串或 null，不要編造券號或條碼；regions 留空陣列代表全日本適用：
+\`\`\`json
+{"coupons":[{"brandName":"店家名稱","title":"優惠內容","category":"drugstore|discount|electronics|lifestyle|convenience|fashion|food|souvenir","code":"","format":"TEXT","regions":[],"validFrom":"YYYY-MM-DD","validTo":"YYYY-MM-DD","minSpend":null,"note":"使用條件","url":"來源網址"}]}
+\`\`\``;
+}
+function extractJson(txt){
+ txt=String(txt||'');const m=txt.match(/```(?:json)?\s*([\s\S]*?)```/i),s=m?m[1]:txt;
+ const a=s.search(/[\[{]/);if(a<0)throw new Error('回覆裡找不到 JSON 內容。');
+ const close=s[a]==='['?']':'}',b=s.lastIndexOf(close);if(b<a)throw new Error('JSON 內容不完整。');
+ try{return JSON.parse(s.slice(a,b+1))}catch(e){throw new Error('JSON 格式有誤，請請 Muse 重新只回傳 json 區塊。')}
+}
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+function parseMuse(txt,trip){
+ const j=extractJson(txt),arr=Array.isArray(j)?j:j&&j.coupons;
+ if(!Array.isArray(arr))throw new Error('找不到 coupons 清單。');
+ if(!arr.length)throw new Error('Muse 沒有找到任何優惠。');
+ return arr.map((x,i)=>{
+  const n=i+1;
+  if(!x||typeof x!=='object')return{n,err:'不是物件'};
+  const brandName=String(x.brandName||'').trim(),title=String(x.title||'').trim();
+  if(!brandName||!title)return{n,err:'缺少店家名稱或優惠內容'};
+  for(const k of ['validFrom','validTo'])if(x[k]&&!DATE.test(x[k]))return{n,brandName,title,err:`${k} 日期格式應為 YYYY-MM-DD`};
+  const low=brandName.toLowerCase(),brand=brands().find(b=>b.keys.some(k=>k&&low.includes(k.toLowerCase()))||b.name.toLowerCase().includes(low));
+  const cat=brand?brand.cat:(MUSECAT[String(x.category||'').toLowerCase()]||'other');
+  const regions=(Array.isArray(x.regions)?x.regions:[]).map(normRegion).filter(Boolean);
+  const notes=[],warn=[];
+  if(regions.length&&!regions.some(r=>trip.dest.includes(r)))warn.push(`${regions.join('、')}限定，不在這趟目的地`);
+  if(x.validTo&&x.validTo<trip.start)warn.push('旅行前就到期');
+  if(x.validFrom&&x.validFrom>trip.end)warn.push('旅行後才開始');
+  if(brand&&S.coupons.some(c=>c.brand===brand.id&&c.title===title))warn.push('已經有同樣的券');
+  if(regions.length)notes.push(regions.join('、')+'限定');
+  if(x.validTo&&x.validTo<trip.end&&x.validTo>=trip.start)notes.push(`${md(x.validTo)} 到期，要趁早用`);
+  const min=+x.minSpend;
+  return{n,brandName,title,brand,cat,warn,notes:notes.join('・'),
+   c:{code:String(x.code||'').trim(),format:FORMATS.includes(x.format)?x.format:'TEXT',exp:x.validTo||'',
+    note:[min>0?`最低消費 ¥${min.toLocaleString()}`:'',String(x.note||'').trim()].filter(Boolean).join('；'),url:safeUrl(x.url),regions}};
+ });
+}
+let museItems=[];
+function museCopy(){
+ const t=S.trips.find(x=>x.id===openTripId);if(!t)return;const p=musePrompt(t);
+ const show=()=>{const o=$('#museOut');o.hidden=false;o.value=p;o.focus();o.select()};
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(p).then(()=>toast('已複製指令，貼到 Muse 吧'),()=>{show();toast('請手動全選複製這段指令')});
+ else{show();toast('請手動全選複製這段指令')}
+}
+function museRead(){
+ const t=S.trips.find(x=>x.id===openTripId),v=$('#museIn').value;
+ if(!v.trim())return toast('請先貼上 Muse 的回覆');
+ try{museItems=parseMuse(v,t)}catch(e){museItems=[];$('#musePrev').innerHTML=`<div class="bkprev"><b class="soon">${esc(e.message)}</b></div>`;return}
+ const good=museItems.filter(m=>!m.err).length;
+ $('#musePrev').innerHTML=`<p class="hand" style="margin:4px 0 8px">讀到 ${museItems.length} 筆，${good} 筆可以加入：</p>`+museItems.map((m,i)=>m.err
+  ?`<div class="sg"><span><b>第 ${m.n} 筆略過${m.brandName?'：'+esc(m.brandName):''}</b><span class="ms-err">${esc(m.err)}</span></span></div>`
+  :`<label class="sg"><input type="checkbox" data-ms="${i}" ${m.warn.length?'':'checked'}><span><b>${esc(m.brand?short(m.brand):m.brandName)}：${esc(m.title)}</b>${m.notes?`<span class="why">${esc(m.notes)}</span>`:''}${m.warn.map(w=>`<span class="ms-err">${esc(w)}</span>`).join('')}<small>${m.brand?'':'新品牌（會自動建立）・'}${m.c.exp?'到期 '+esc(m.c.exp):'無到期日'}${m.c.note?'・'+esc(m.c.note):''}</small></span></label>`).join('')
+  +(good?`<button class="btn-pri" id="museAdd" style="width:100%;margin-top:6px">加入這趟旅行</button>`:'');
+}
+function museAdd(){
+ const t=S.trips.find(x=>x.id===openTripId);if(!t)return;
+ const picks=[...document.querySelectorAll('[data-ms]')].filter(x=>x.checked).map(x=>museItems[+x.dataset.ms]);
+ if(!picks.length)return toast('沒有勾選任何優惠');
+ const snap=JSON.stringify(S),made={};
+ for(const m of picks){
+  let bid=m.brand?.id;
+  if(!bid){const key=m.brandName.toLowerCase(),ex=S.brands.find(b=>b.name.toLowerCase()===key);bid=ex?.id||made[key];
+   if(!bid){bid='c-'+uid();made[key]=bid;S.brands.push({id:bid,name:m.brandName,cat:m.cat,keys:[m.brandName]})}}
+  const id=uid();
+  S.coupons.push({id,brand:bid,title:m.title,...m.c,used:false,source:'muse',verified:false});
+  t.coupons.push(id);t.why=t.why||{};t.why[id]='Muse 找到'+(m.notes?'・'+m.notes:'');
+ }
+ if(!save()){S=JSON.parse(snap);return}
+ museItems=[];fillSelects();all();
+ toast(`已加入 ${picks.length} 張 Muse 找到的券`,()=>{S=JSON.parse(snap);save();fillSelects();all()});
+}
+
+/* ---------- 首次啟動引導 ---------- */
+const track=$('#onbTrack');
+const onbIdx=()=>Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
+function onbSync(){const i=onbIdx();document.querySelectorAll('#onbDots i').forEach((d,k)=>d.classList.toggle('on',k===i));$('#onbNext').setAttribute('aria-label',i===2?'開始使用':'下一頁')}
+function onbDone(){S.onb=1;save();$('#onb').hidden=true}
+function showOnb(){$('#onb').hidden=false;track.scrollLeft=0;onbSync()}
+track.addEventListener('scroll',onbSync,{passive:true});
+$('#onbNext').onclick=()=>{const i=onbIdx();if(i>=2)return onbDone();track.scrollTo({left:(i+1)*track.clientWidth})};
+$('#onbSkip').onclick=onbDone;
+$('#replayOnb').onclick=showOnb;
+
+/* ---------- 事件 ---------- */
+$('#go').onclick=locate;
+$('#demoChips').onclick=e=>{const b=e.target.closest('[data-d]');if(b)useDemo(b.dataset.d)};
+$('#stores').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openSheet(stores[+b.dataset.i])};
+$('#mapStk').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openSheet(stores[+b.dataset.i])};
+$('#manGo').onclick=()=>{const b=brandOf($('#manBrand').value);openSheet({name:b.name,brand:b,cat:b.cat,d:null})};
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('#close'))closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.classList.toggle('on',x.dataset.t===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));scrollTo({top:0})}
+document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+
+document.body.addEventListener('click',e=>{
+ const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify]');if(!t)return;
+ const ds=t.dataset;
+ if(t.id==='museCopy')return museCopy();
+ if(t.id==='museRead')return museRead();
+ if(t.id==='museAdd')return museAdd();
+ if(ds.verify){const c=S.coupons.find(c=>c.id===ds.verify);if(c){c.verified=true;all();toast('已確認這張券')}return}
+ if('backup' in ds)return openBackup();
+ if(t.id==='bkLater'){S.backupSnooze=addDays(null,3);save();renderHome();return}
+ if(t.id==='bkExport')return exportBackup();
+ if(t.id==='bkCopy')return copyBackup();
+ if(t.id==='bkRead'){const v=$('#bkText').value;if(!v.trim())return toast('請先選擇檔案或貼上備份文字');return showImport(v)}
+ if(t.id==='bkMerge')return applyImport('merge');
+ if(t.id==='bkReplace'){if(!confirmReplace){confirmReplace=true;t.classList.add('danger');t.textContent='確定覆蓋？再按一次';return}return applyImport('replace')}
+ if(t.id==='demoTrip')return demoTrip();
+ if('newtrip' in ds)return openTripForm();
+ if(ds.trip)return openTrip(ds.trip);
+ if(ds.city){e.preventDefault();const c=ds.city,i=draft.dest.indexOf(c);i<0?draft.dest.push(c):draft.dest.splice(i,1);t.classList.toggle('on',i<0);if(draftSug.length)renderSug();return}
+ if(t.id==='tMatch')return renderSug();
+ if(ds.addsg){const tr=S.trips.find(x=>x.id===openTripId),s=$('#pane')._more[+ds.addsg],id=adopt(s);tr.coupons.push(id);tr.why=tr.why||{};tr.why[id]=s.why;all();toast('已加入這趟旅行');return}
+ if(ds.rmtrip){const tr=S.trips.find(x=>x.id===openTripId),i=tr.coupons.indexOf(ds.rmtrip);tr.coupons.splice(i,1);all();toast('已移出這趟旅行',()=>{tr.coupons.splice(i,0,ds.rmtrip);all()});return}
+ if(ds.edittrip)return openTripForm(S.trips.find(x=>x.id===ds.edittrip));
+ if(ds.deltrip){const i=S.trips.findIndex(x=>x.id===ds.deltrip),[tr]=S.trips.splice(i,1);closeSheet();all();toast('已刪除旅行',()=>{S.trips.splice(i,0,tr);all()});return}
+ if(ds.use){const c=S.coupons.find(c=>c.id===ds.use);c.used=!c.used;all();toast(c.used?'已標記使用':'已改回未使用')}
+ if(ds.show){const c=S.coupons.find(c=>c.id===ds.show),b=brandOf(c.brand);openSheet({name:b?.name||'優惠券',brand:b,cat:b?.cat||'other',d:null})}
+ if(ds.delc){const i=S.coupons.findIndex(c=>c.id===ds.delc),[c]=S.coupons.splice(i,1);all();toast('已刪除優惠券',()=>{S.coupons.splice(i,0,c);all()})}
+ if(ds.delw){e.preventDefault();const i=S.wishes.findIndex(w=>w.id===ds.delw),[w]=S.wishes.splice(i,1);all();toast('已刪除',()=>{S.wishes.splice(i,0,w);all()})}
+});
+document.body.addEventListener('change',async e=>{
+ if(e.target.id==='bkFile'){const f=e.target.files[0];if(!f)return;try{showImport(await f.text())}catch(x){toast('這個檔案讀不到')}return}
+ if(e.target.id==='tFile'){const f=e.target.files[0];if(!f)return;try{let txt=await f.text();if(/\.ics$/i.test(f.name)||txt.includes('BEGIN:VCALENDAR'))txt=icsToText(txt);const ta=$('#tText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+txt.trim();renderSug();toast('已讀入行程檔')}catch(x){toast('這個檔案讀不到，請改貼文字')}return}
+ const id=e.target.dataset?.w;if(!id)return;const w=S.wishes.find(w=>w.id===id);if(!w)return;w.done=e.target.checked;all()});
+document.body.addEventListener('submit',e=>{if(e.target.id==='tripForm'){e.preventDefault();saveTrip()}});
+
+$('#cpForm').onsubmit=async e=>{e.preventDefault();
+ const f=$('#cpImg').files[0];let img='';if(f){try{img=await shrink(f)}catch(x){toast('圖片讀不到，先不附圖')}}
+ S.coupons.push({id:uid(),brand:$('#cpBrand').value,title:$('#cpTitle').value.trim(),code:$('#cpCode').value.trim(),exp:$('#cpExp').value,note:$('#cpNote').value.trim(),img,used:false});
+ e.target.reset();all();toast('已加入優惠券')};
+$('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wText').value.trim(),target:$('#wTarget').value,done:false});$('#wText').value='';all();toast('已加入清單')};
+$('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
+
+fillSelects();renderHome();renderCp();renderW();
+if(!S.onb)showOnb();
+}
+</script>
+</body>
+</html>
