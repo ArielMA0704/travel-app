@@ -307,6 +307,10 @@ nav.bar button.on{background:var(--paper);color:var(--ink)}
 .bkb .ghost{min-height:38px}
 .bkcard{background:var(--paper);border-radius:18px;padding:14px;box-shadow:var(--shadow);display:grid;gap:10px}
 .bkcard p{font-size:14px;color:var(--ink-soft)}
+.symode{border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:8px;font-size:14px}
+.symode legend{font-weight:800;font-size:13px;color:var(--ink-soft);padding:0 4px}
+.symode label{display:flex;gap:8px;align-items:center}
+.symode input{width:auto;min-height:0}
 .bkcard textarea{font:13px/1.4 ui-monospace,Menlo,monospace}
 .bkcard .btns>*{flex:1 1 140px}
 .bkprev{background:#fff;border-radius:14px;padding:12px;box-shadow:0 0 0 1.5px var(--line)}
@@ -530,7 +534,7 @@ a.ghost{text-decoration:none;color:inherit}
   <div class="nb" id="wList"></div>
  </div></section>
 
- <div class="foot wrap"><p class="note">優惠庫整理自 LIVE JAPAN 等旅客券網站，條件可能變動，結帳前以券頁為準。</p><div class="btns"><button class="linkbtn" data-backup>資料備份</button><button class="linkbtn" id="replayOnb">重看介紹</button></div></div>
+ <div class="foot wrap"><p class="note">優惠庫整理自 LIVE JAPAN 等旅客券網站，條件可能變動，結帳前以券頁為準。</p><p class="note" id="syState"></p><div class="btns"><button class="linkbtn" id="openSync">手機電腦同步</button><button class="linkbtn" data-backup>資料備份</button><button class="linkbtn" id="replayOnb">重看介紹</button></div></div>
 </main>
 
 <div id="staff" class="staff" role="dialog" aria-label="給店員看" hidden></div>
@@ -688,7 +692,8 @@ const SCHEMA=2;S.v=SCHEMA;
 if(!S.libV){const fake=c=>/^k\d+$/.test(c.catId||'')||/SAMPLE/.test(c.code||''),gone=new Set(S.coupons.filter(fake).map(c=>c.id));
  if(gone.size){S.coupons=S.coupons.filter(c=>!gone.has(c.id));S.trips.forEach(t=>t.coupons=t.coupons.filter(id=>!gone.has(id)));S.libNote=gone.size}
  S.libV=1}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('手機空間不足，這次沒存進去（截圖太大？）');return false}};
+// quiet：同步程式自己寫回時不再蓋時間、不再觸發上傳
+const save=quiet=>{if(!quiet&&stamp()&&syOn()){SY.dirty=true;sySave();syLater()}try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('手機空間不足，這次沒存進去（截圖太大？）');return false}};
 
 const brands=()=>BRANDS.concat(S.brands);
 const brandOf=id=>brands().find(b=>b.id===id);
@@ -1025,7 +1030,7 @@ function openSheet(s){
  $('#sheet').classList.add('on');$('#pane').scrollTop=0;qrs();
 }
 function qrs(){$('#pane').querySelectorAll('[data-qr]').forEach(el=>{try{new QRCode(el,{text:el.dataset.qr,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.remove()}})}
-const closeSheet=()=>{$('#sheet').classList.remove('on');sheetStore=null;openTripId=null;draft=null};
+const closeSheet=()=>{$('#sheet').classList.remove('on');syncOpen=false;sheetStore=null;openTripId=null;draft=null};
 const wRow=w=>`<label class="wi${w.done?' done':''}"><input type="checkbox" data-w="${w.id}" ${w.done?'checked':''}><span>${esc(w.text)}<small>${esc(targetLabel(w.target))}</small></span><button type="button" class="x" data-delw="${w.id}" aria-label="刪除">×</button></label>`;
 
 function fillSelects(){
@@ -1061,7 +1066,7 @@ function renderW(){
  $('#wList').innerHTML=L.length?L.map(wRow).join(''):'<div class="empty">清單是空的。</div>';
  $('#wCount').textContent=`${S.wishes.filter(w=>!w.done).length} 項未買`;
 }
-function all(){save();renderHome();renderCp();renderLib();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
+function all(quiet){save(quiet===true);renderHome();renderCp();renderLib();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
 
 let undo=null,tt;
 function toast(msg,fn){$('#toastMsg').textContent=msg;undo=fn||null;$('#toastUndo').style.display=fn?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
@@ -1078,6 +1083,110 @@ function demoTrip(){
 
 /* ---------- 資料備份（v2） ---------- */
 const DATA_KEYS=['trips','coupons','wishes','brands','expenses','tools'];
+
+/* ---------- 手機電腦同步（v4，Supabase） ----------
+   每筆資料在改動時記下時間 _u；刪除的記在 S.tomb。兩邊合併時同一筆取較新的，刪除比修改新就刪掉。
+   雲端只有一列（每個使用者一列），用 rev 防止兩台同時寫入互相覆蓋。
+   連線設定和登入憑證存在這台裝置（SKEY），不放進程式碼。 */
+const SKEY='coupon-radar-sync';
+let SY={};try{SY=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){}
+const sySave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}};
+const hashStr=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return (h>>>0).toString(36)+s.length.toString(36)};
+const itemHash=x=>{const{_u,...r}=x;return hashStr(JSON.stringify(r))};
+// 找出改過的資料蓋上時間、找出刪掉的記進 tomb；回傳有沒有變動
+function stamp(){
+ S._h=S._h||{};S.tomb=S.tomb||{};const now=Date.now(),seen=new Set();let ch=false;
+ for(const k of DATA_KEYS)for(const x of S[k]||[]){const id=k+':'+x.id,h=itemHash(x);seen.add(id);if(S._h[id]!==h){S._h[id]=h;x._u=now;ch=true}}
+ for(const id of Object.keys(S._h))if(!seen.has(id)){delete S._h[id];S.tomb[id]=now;ch=true}
+ const old=now-90*864e5;for(const[id,t]of Object.entries(S.tomb))if(t<old)delete S.tomb[id];
+ return ch;
+}
+function mergeData(L,R,tL,tR){
+ const tomb={...tR};for(const[k,v]of Object.entries(tL||{}))tomb[k]=Math.max(tomb[k]||0,v);
+ const out={};
+ for(const k of DATA_KEYS){const m=new Map();
+  for(const x of R[k]||[])m.set(x.id,x);
+  for(const x of L[k]||[]){const y=m.get(x.id);if(!y||(x._u||0)>=(y._u||0))m.set(x.id,x)}
+  out[k]=[...m.values()].filter(x=>!(tomb[k+':'+x.id]>=(x._u||0)));}
+ return{data:out,tomb};
+}
+const syOn=()=>!!(SY.url&&SY.key&&SY.rt);
+async function syFetch(path,opt={},auth=true){
+ if(auth){if(!SY.at||Date.now()>SY.exp-60e3)await syRefresh()}
+ const r=await fetch(SY.url+path,{...opt,headers:{apikey:SY.key,'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+SY.at}:{}),...(opt.headers||{})}});
+ const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+ if(!r.ok){const e=new Error(j?.msg||j?.message||j?.error_description||j?.error||('HTTP '+r.status));e.status=r.status;throw e}
+ return j;
+}
+function syTok(j){SY.at=j.access_token;SY.rt=j.refresh_token;SY.exp=Date.now()+(+j.expires_in||3600)*1000;if(j.user){SY.uid=j.user.id;SY.email=j.user.email||SY.email}sySave()}
+async function syRefresh(){
+ try{syTok(await syFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:SY.rt})},false))}
+ catch(e){if(e.status>=400&&e.status<500){SY.rt='';SY.at='';sySave();syStatus('登入過期，請重新登入');renderSyncUi()}throw e}
+}
+let syBusy=false,syTimer=null,syMsg='';
+function syStatus(m){syMsg=m;const el=$('#syNote');if(el)el.textContent=m;const st=$('#syState');if(st)st.textContent=m}
+const syLabel=()=>syOn()?(SY.last?`已同步 ${new Date(SY.last).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:'已登入，尚未同步'):'';
+// mode：'merge'（預設）或 'cloud'（第一次在新裝置登入時，用雲端資料取代這台）
+async function syncNow(mode){
+ if(!syOn()||syBusy)return;syBusy=true;syStatus('同步中…');
+ try{
+  for(let tries=0;tries<3;tries++){
+   const rows=await syFetch(`/rest/v1/app_state?select=data,rev&user_id=eq.${SY.uid}`);
+   const row=rows&&rows[0],remote=row?.data||{},rev=row?row.rev:0;
+   stamp();
+   const loc={data:Object.fromEntries(DATA_KEYS.map(k=>[k,S[k]])),tomb:S.tomb};
+   const m=mode==='cloud'&&row?{data:remote.data||{},tomb:remote.tomb||{}}:mergeData(loc.data,remote.data||{},loc.tomb,remote.tomb||{});
+   DATA_KEYS.forEach(k=>S[k]=m.data[k]||[]);S.tomb=m.tomb;S._h={};
+   for(const k of DATA_KEYS)for(const x of S[k])S._h[k+':'+x.id]=itemHash(x);
+   mergeBrands();save(true);fillSelects();all(true);
+   const body=JSON.stringify({data:{v:1,data:m.data,tomb:m.tomb},rev:rev+1,updated_at:new Date().toISOString()});
+   if(row&&JSON.stringify(remote.data||{})===JSON.stringify(m.data)&&JSON.stringify(remote.tomb||{})===JSON.stringify(m.tomb)){SY.rev=rev;break}
+   let ok;
+   if(row)ok=(await syFetch(`/rest/v1/app_state?user_id=eq.${SY.uid}&rev=eq.${rev}`,{method:'PATCH',headers:{Prefer:'return=representation'},body}))?.length;
+   else{try{await syFetch('/rest/v1/app_state',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:SY.uid,...JSON.parse(body)})});ok=1}catch(e){if(e.status!==409)throw e}}
+   if(ok){SY.rev=rev+1;break}
+   mode='merge'; // 別台剛好寫入，重新拉下來合併
+  }
+  SY.last=Date.now();SY.dirty=false;sySave();syStatus(syLabel());
+ }catch(e){SY.dirty=true;sySave();syStatus(navigator.onLine===false?'離線中，有網路時會自動同步':'同步失敗：'+e.message)}
+ finally{syBusy=false;renderSyncUi()}
+}
+const syLater=()=>{if(!syOn())return;clearTimeout(syTimer);syTimer=setTimeout(()=>syncNow(),2500)};
+let syncOpen=false,confirmOut=false;
+function openSync(){
+ confirmOut=false;sheetStore=null;openTripId=null;draft=null;syncOpen=true;
+ $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick" id="syNote">${esc(syMsg||syLabel()||'只存在這台裝置')}</p><h2>手機電腦<em>同步</em></h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div><div class="pb" id="syBody"></div>`;
+ renderSyncUi();$('#sheet').classList.add('on');$('#pane').scrollTop=0;
+}
+function renderSyncUi(){
+ const el=$('#syBody');if(!syncOpen||!el)return;
+ const st=$('#syState');if(st)st.textContent=syMsg||syLabel();
+ if(syOn()){el.innerHTML=`<div class="bkcard"><p>已用 <b>${esc(SY.email||'')}</b> 登入。這台裝置的改動會在幾秒內上傳；打開 App 時會先拉一次雲端的新資料。</p>
+  <div class="btns"><button class="btn-pri" id="syNow">立即同步</button><button class="ghost" id="syOut">登出這台裝置</button></div><p class="meta">登出只是這台不再同步，資料仍留在這台和雲端。</p></div>`;return}
+ if(SY.pendingEmail){el.innerHTML=`<div class="bkcard"><p>驗證碼已寄到 <b>${esc(SY.pendingEmail)}</b>，請輸入信裡的數字。</p>
+  <label class="fl">驗證碼<input id="syCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></label>
+  ${SY.uidSeen?'':`<fieldset class="symode"><legend>這台裝置原本的資料</legend><label><input type="radio" name="sym" value="merge" checked> 和雲端合併（第一台裝置選這個）</label><label><input type="radio" name="sym" value="cloud"> 改用雲端資料（新裝置、還沒用過選這個）</label></fieldset>`}
+  <div class="btns"><button class="btn-pri" id="syVerify">登入</button><button class="ghost" id="syBack">換 Email</button></div></div>`;return}
+ el.innerHTML=`<div class="bkcard"><p>在手機和電腦都登入同一個 Email，資料就會同步。需要先建好自己的 Supabase 專案（免費），把專案網址和 publishable key 貼在下面；這兩個值只存在這台裝置。</p>
+  <label class="fl">Project URL<input id="syUrl" value="${esc(SY.url||'')}" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+  <label class="fl">Publishable key（或 anon key）<input id="syKey" value="${esc(SY.key||'')}" placeholder="sb_publishable_…" autocomplete="off"></label>
+  <label class="fl">你的 Email<input id="syEmail" type="email" value="${esc(SY.email||'')}" autocomplete="email"></label>
+  <button class="btn-pri" id="sySend">寄驗證碼</button></div>`;
+}
+async function sySend(){
+ const url=$('#syUrl').value.trim().replace(/\/+$/,''),key=$('#syKey').value.trim(),email=$('#syEmail').value.trim();
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))return toast('Project URL 格式應該像 https://xxxx.supabase.co');
+ if(!key||!email)return toast('請填 key 和 Email');
+ Object.assign(SY,{url,key,email});sySave();
+ try{await syFetch('/auth/v1/otp',{method:'POST',body:JSON.stringify({email,create_user:true})},false);SY.pendingEmail=email;sySave();renderSyncUi();toast('驗證碼已寄出')}
+ catch(e){toast('寄送失敗：'+e.message)}
+}
+async function syVerify(){
+ const token=$('#syCode').value.replace(/\D/g,''),mode=document.querySelector('[name=sym]:checked')?.value||'merge';
+ if(token.length<6)return toast('請輸入信裡的驗證碼');
+ try{syTok(await syFetch('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'email',email:SY.pendingEmail,token})},false));SY.pendingEmail='';SY.uidSeen=true;SY.rev=0;sySave();renderSyncUi();await syncNow(mode);toast('已登入並同步')}
+ catch(e){toast('登入失敗：'+e.message)}
+}
 function backupDue(){
  if(!S.trips.length)return '';
  if(S.backupSnooze&&S.backupSnooze>today())return '';
@@ -1531,8 +1640,14 @@ function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.cl
 document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 document.body.addEventListener('click',e=>{
- const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave],[data-staff],#staffX');if(!t)return;
+ const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave],[data-staff],#staffX,#openSync,#syNow,#syOut,#sySend,#syVerify,#syBack');if(!t)return;
  const ds=t.dataset;
+ if(t.id==='openSync')return openSync();
+ if(t.id==='syNow')return syncNow();
+ if(t.id==='sySend')return sySend();
+ if(t.id==='syVerify')return syVerify();
+ if(t.id==='syBack'){SY.pendingEmail='';sySave();return renderSyncUi()}
+ if(t.id==='syOut'){if(!confirmOut){confirmOut=true;t.textContent='確定登出？再按一次';t.classList.add('danger');return}confirmOut=false;Object.assign(SY,{at:'',rt:'',uid:'',rev:0,last:0,uidSeen:false});sySave();syStatus('');renderSyncUi();toast('這台裝置已登出同步');return}
  if(ds.staff)return showStaff(ds.staff);
  if(t.id==='staffX'){$('#staff').hidden=true;return}
  if(ds.libb){const b=brandOf(ds.libb);if(b)openSheet({name:b.name,brand:b,cat:b.cat,d:null});return}
@@ -1607,6 +1722,10 @@ $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({
 fillSelects();renderHome();renderCp();renderLib();renderW();renderLedger();
 $('#libQ').addEventListener('input',renderLib);
 if(!S.onb)showOnb();
+$('#syState').textContent=syLabel();
+if(syOn())syncNow();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syOn())syncNow()});
+addEventListener('online',()=>{if(SY.dirty)syncNow()});
 if(S.libNote){toast(`已移除 ${S.libNote} 張示範券（券號是假的），真實優惠改看「優惠券」頁的優惠庫`);delete S.libNote;save()}
 }
 </script>
