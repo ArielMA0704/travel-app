@@ -1159,7 +1159,7 @@ async function syncNow(mode){
    const m=mode==='cloud'&&row?{data:remote.data||{},tomb:remote.tomb||{}}:mergeData(loc.data,remote.data||{},loc.tomb,remote.tomb||{});
    DATA_KEYS.forEach(k=>S[k]=m.data[k]||[]);S.tomb=m.tomb;S._h={};
    for(const k of DATA_KEYS)for(const x of S[k])S._h[k+':'+x.id]=itemHash(x);
-   mergeBrands();save(true);fillSelects();all(true);
+   mergeBrands();autoTools();save(true);fillSelects();all(true);
    const body=JSON.stringify({data:{v:1,data:m.data,tomb:m.tomb},rev:rev+1,updated_at:new Date().toISOString()});
    if(row&&JSON.stringify(remote.data||{})===JSON.stringify(m.data)&&JSON.stringify(remote.tomb||{})===JSON.stringify(m.tomb)){SY.rev=rev;break}
    let ok;
@@ -1461,6 +1461,9 @@ const TPL=[
   {id:'jp',label:'日本回饋（待查）',rate:0,note:'官方頁寫「週週最高 20%」，請在 App 確認條件後填入回饋率與上限'}]},
  {id:'tpl-easy',name:'悠遊付',kind:'pay',fee:0,verified:false,note:'沒找到日本跨境優惠；國內 12/22–12/31 筆筆 2% 不在旅行期間',rules:[]}
 ];
+// 自動帶入的支付範本：沒有就加上；使用者刪除過（S.tomb 有紀錄，會跟著同步）就不再加回來
+const AUTO_TPL=['tpl-pxpay'];
+function autoTools(){let n=0;for(const id of AUTO_TPL){if(S.tools.some(x=>x.id===id)||(S.tomb||{})['tools:'+id])continue;const p=TPL.find(x=>x.id===id);if(p){S.tools.push(JSON.parse(JSON.stringify(p)));n++}}return n}
 let lgSel=null,ed=null,toolDraft=null;
 const lgTrip=()=>tripOf(lgSel)||sortedTrips()[0];
 const refDate=t=>{const n=today();return n<t.start?t.start:n>t.end?t.end:n};
@@ -1747,6 +1750,7 @@ $('#cpBrand').addEventListener('change',e=>{const on=e.target.value==='__new';$(
 $('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wText').value.trim(),target:$('#wTarget').value,done:false});$('#wText').value='';all();toast('已加入清單')};
 $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
 
+autoTools();save();
 fillSelects();renderHome();renderCp();renderLib();renderW();renderLedger();
 $('#libQ').addEventListener('input',renderLib);
 if(!S.onb)showOnb();
