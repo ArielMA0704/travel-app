@@ -1723,6 +1723,14 @@ fillSelects();renderHome();renderCp();renderLib();renderW();renderLedger();
 $('#libQ').addEventListener('input',renderLib);
 if(!S.onb)showOnb();
 $('#syState').textContent=syLabel();
+// 設定連結：?sb=專案ID&k=publishable key → 自動帶入，朋友只要輸入 Email 和密碼
+(()=>{const p=new URLSearchParams(location.search),ref=p.get('sb'),k=p.get('k');if(!ref||!k)return;
+ history.replaceState(null,'',location.pathname+location.hash);
+ if(!/^[a-z0-9]{10,40}$/.test(ref)||!/^(sb_publishable_[\w-]+|eyJ[\w.-]+)$/.test(k))return toast('這個設定連結格式不對');
+ const url=`https://${ref}.supabase.co`;
+ if(syOn()&&SY.url===url)return;
+ if(syOn()){toast('這台已經登入另一個同步專案，先登出才能換');return}
+ Object.assign(SY,{url,key:k});sySave();openSync();toast('已帶入同步設定，輸入 Email 和密碼就能登入')})();
 if(syOn())syncNow();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syOn())syncNow()});
 addEventListener('online',()=>{if(SY.dirty)syncNow()});
