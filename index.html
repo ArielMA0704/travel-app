@@ -67,6 +67,21 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .stks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;background:var(--tape-yellow);transform:rotate(-2deg)}
 .tag.tw{background:var(--tape-lilac)}
+.tag.tq{background:var(--tape-pink)}
+.tag.tn{background:#ECE6E2;color:var(--ink-soft)}
+.librow{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--paper);padding:10px 12px;margin-bottom:8px;border-radius:16px;box-shadow:var(--shadow)}
+.librow .lst{flex:none;width:38px;height:38px;border-radius:12px;background:var(--c);display:grid;place-items:center}
+.librow .tx{flex:1;min-width:0}
+.librow b{display:block;font-size:15px}
+.librow small{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.librow .tag{flex:none}
+.how{font-size:13.5px;line-height:1.6;margin:8px 0 0;color:var(--ink-soft)}
+.nocp{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 0 0 1.5px var(--line)}
+.nocp p{margin:0 0 6px;font-size:14px;line-height:1.6}
+.liball summary{font-weight:800;font-size:14.5px;min-height:40px;display:flex;align-items:center;color:var(--ink-soft)}
+.taxnote{background:#fff;border-radius:14px;padding:10px 14px;margin:4px 0 12px;box-shadow:0 0 0 1.5px var(--tape-yellow)}
+.taxnote summary{font-weight:800;font-size:14px;min-height:28px}
+.taxnote p{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink-soft)}
 .art{width:100%;height:100%}
 
 /* 頁面切換 */
@@ -465,6 +480,10 @@ a.ghost{text-decoration:none;color:inherit}
 
  <section class="tab" id="t-cp"><div class="wrap">
   <header class="top"><p class="kick" id="cpCount"></p><h1>我的<em>優惠券</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
+  <div class="sec" style="margin-top:6px"><h2>店家<em>優惠庫</em></h2><span class="note" id="libNote"></span></div>
+  <input id="libQ" type="search" autocomplete="off" placeholder="臨時要進一家店？打店名查券，例：唐吉、bic、伊勢丹">
+  <div id="libList" style="margin-top:10px"></div>
+  <div class="sec"><h2>我存的<em>券</em></h2></div>
   <details class="addbox"><summary>＋ 新增優惠券</summary>
    <form class="add tape" id="cpForm" style="--tp:var(--tape-lilac)">
     <label>品牌<select id="cpBrand" required></select></label>
@@ -501,7 +520,7 @@ a.ghost{text-decoration:none;color:inherit}
   <div class="nb" id="wList"></div>
  </div></section>
 
- <div class="foot wrap"><p class="note">內建的優惠券資料庫、示範行程和清單都是示範資料。</p><div class="btns"><button class="linkbtn" data-backup>資料備份</button><button class="linkbtn" id="replayOnb">重看介紹</button></div></div>
+ <div class="foot wrap"><p class="note">優惠庫整理自 LIVE JAPAN 等旅客券網站，條件可能變動，結帳前以券頁為準。</p><div class="btns"><button class="linkbtn" data-backup>資料備份</button><button class="linkbtn" id="replayOnb">重看介紹</button></div></div>
 </main>
 
 <nav class="bar" aria-label="主要頁面">
@@ -533,40 +552,113 @@ const CATKEYS={drug:['藥妝','藥局','ドラッグ','drugstore','保養品','�
 const OSMCAT={chemist:'drug',pharmacy:'drug',cosmetics:'drug',convenience:'cvs',electronics:'elec',variety_store:'disc',department_store:'disc',discount:'disc',clothes:'fashion',shoes:'fashion',houseware:'life',stationery:'life',gift:'life',restaurant:'food',cafe:'food',fast_food:'food'};
 const CITIES=['東京','大阪','京都','北海道','福岡','沖繩','名古屋','其他'];
 const ART={東京:'tokyo',大阪:'osaka',京都:'kyoto',北海道:'hokkaido',福岡:'fukuoka',沖繩:'okinawa',名古屋:'osaka',其他:'plane'};
+// 品牌比對關鍵字：一般字串＝名稱包含；「=」開頭＝某個欄位完全相同；「^」開頭＝某個欄位以此開頭（避免 ライオン 誤中 イオン 這類情況）
 const BRANDS=[
- {id:'matsukiyo',name:'松本清 マツモトキヨシ',cat:'drug',keys:['マツモトキヨシ','matsumoto kiyoshi','マツキヨ','松本清']},
- {id:'sundrug',name:'Sun Drug サンドラッグ',cat:'drug',keys:['サンドラッグ','sundrug','sun drug','尚都樂']},
+ {id:'matsukiyo',name:'松本清 マツモトキヨシ',cat:'drug',keys:['マツモトキヨシ','matsumoto kiyoshi','matsukiyo','マツキヨ','松本清']},
  {id:'cocokara',name:'ココカラファイン',cat:'drug',keys:['ココカラファイン','cocokara','可可卡拉']},
- {id:'donki',name:'唐吉訶德 ドン・キホーテ',cat:'disc',keys:['ドン・キホーテ','ドンキホーテ','don quijote','donki','ドンキ','唐吉訶德','驚安']},
- {id:'bic',name:'Bic Camera ビックカメラ',cat:'elec',keys:['ビックカメラ','bic camera','bic','必酷']},
+ {id:'sundrug',name:'Sun Drug サンドラッグ',cat:'drug',keys:['サンドラッグ','sundrug','sun drug','尚都樂']},
+ {id:'tsuruha',name:'鶴羽 ツルハドラッグ',cat:'drug',keys:['ツルハ','tsuruha','鶴羽']},
+ {id:'welcia',name:'Welcia ウエルシア',cat:'drug',keys:['ウエルシア','welcia','ハックドラッグ','hac drug']},
+ {id:'kokumin',name:'Kokumin コクミン',cat:'drug',keys:['コクミン','kokumin','國民藥妝']},
+ {id:'daikoku',name:'大國藥妝 ダイコクドラッグ',cat:'drug',keys:['ダイコクドラッグ','daikoku drug','大國藥妝','大国薬妆']},
+ {id:'sugi',name:'杉藥局 スギ薬局',cat:'drug',keys:['スギ薬局','スギドラッグ','sugi pharmacy','杉藥局']},
+ {id:'satudora',name:'札幌藥妝 サツドラ',cat:'drug',keys:['サツドラ','サッポロドラッグ','satudora','sapporo drug','札幌藥妝']},
+ {id:'cosmos',name:'Cosmos ドラッグコスモス',cat:'drug',keys:['ドラッグコスモス','コスモス薬品','drug cosmos','科摩思']},
+ {id:'ainz',name:'AINZ & TULPE アインズ&トルペ',cat:'drug',keys:['アインズ','ainz','トルペ']},
+ {id:'osdrug',name:'OS Drug オーエスドラッグ',cat:'drug',keys:['オーエスドラッグ','os drug','osdrug']},
+ {id:'donki',name:'唐吉訶德 ドン・キホーテ',cat:'disc',keys:['ドン・キホーテ','ドンキホーテ','don quijote','donki','ドンキ','唐吉訶德','驚安','アピタ','ピアゴ']},
+ {id:'takeya',name:'多慶屋 TAKEYA',cat:'disc',keys:['多慶屋','takeya']},
+ {id:'seiyu',name:'西友 SEIYU',cat:'disc',keys:['西友','seiyu']},
+ {id:'aeon',name:'AEON イオン',cat:'disc',keys:['イオンモール','イオンスタイル','^イオン','aeon','永旺']},
+ {id:'takashimaya',name:'高島屋',cat:'disc',keys:['高島屋','takashimaya']},
+ {id:'imhd',name:'伊勢丹・三越',cat:'disc',keys:['伊勢丹','isetan','^三越','mitsukoshi','三越本店','銀座三越']},
+ {id:'daimaru',name:'大丸・松坂屋',cat:'disc',keys:['大丸','松坂屋','daimaru','matsuzakaya']},
+ {id:'seibusogo',name:'西武・そごう百貨',cat:'disc',keys:['西武池袋','西武百貨','そごう','sogo','=seibu']},
+ {id:'tobu',name:'東武百貨店',cat:'disc',keys:['東武百貨店','tobu department']},
+ {id:'keio',name:'京王百貨店',cat:'disc',keys:['京王百貨店','keio department']},
+ {id:'odakyu',name:'小田急百貨店',cat:'disc',keys:['小田急百貨店','odakyu department']},
+ {id:'matsuya',name:'松屋銀座',cat:'disc',keys:['松屋銀座','松屋浅草','matsuya ginza']},
+ {id:'marui',name:'丸井 マルイ 0101',cat:'disc',keys:['マルイ','丸井','marui','=0101']},
+ {id:'hankyu',name:'阪急・阪神百貨店',cat:'disc',keys:['阪急百貨店','阪神百貨店','阪急メンズ','hankyu department']},
+ {id:'kintetsu',name:'近鐵百貨店',cat:'disc',keys:['近鉄百貨店','近鐵百貨','kintetsu department']},
+ {id:'mitsui',name:'LaLaport・三井 Outlet',cat:'disc',keys:['ららぽーと','lalaport','三井アウトレット','mitsui outlet']},
+ {id:'lumine',name:'LUMINE ルミネ',cat:'disc',keys:['ルミネ','lumine']},
+ {id:'parco',name:'PARCO パルコ',cat:'disc',keys:['パルコ','parco']},
+ {id:'lotteduty',name:'樂天免稅店 銀座',cat:'disc',keys:['ロッテ免税','lotte duty']},
+ {id:'bic',name:'Bic Camera ビックカメラ',cat:'elec',keys:['ビックカメラ','bic camera','biccamera','必酷','コジマ','kojima']},
  {id:'yodobashi',name:'Yodobashi ヨドバシカメラ',cat:'elec',keys:['ヨドバシ','yodobashi','友都八喜']},
+ {id:'yamada',name:'山田電機 ヤマダデンキ LABI',cat:'elec',keys:['ヤマダデンキ','ヤマダ電機','yamada denki','=labi','labi ','山田電機']},
+ {id:'edion',name:'EDION エディオン',cat:'elec',keys:['エディオン','edion','愛電王']},
+ {id:'laox',name:'LAOX ラオックス',cat:'elec',keys:['ラオックス','laox']},
+ {id:'joshin',name:'Joshin 上新電機',cat:'elec',keys:['ジョーシン','上新電機','joshin']},
  {id:'uniqlo',name:'UNIQLO ユニクロ',cat:'fashion',keys:['ユニクロ','uniqlo','優衣庫']},
+ {id:'gu',name:'GU ジーユー',cat:'fashion',keys:['ジーユー','=gu']},
+ {id:'abcmart',name:'ABC-MART',cat:'fashion',keys:['abc-mart','abcマート','abc mart']},
+ {id:'aoki',name:'AOKI',cat:'fashion',keys:['=aoki','aoki 洋服']},
+ {id:'orihica',name:'ORIHICA',cat:'fashion',keys:['orihica','オリヒカ']},
+ {id:'snowpeak',name:'Snow Peak スノーピーク',cat:'fashion',keys:['snow peak','スノーピーク']},
  {id:'muji',name:'無印良品 MUJI',cat:'life',keys:['無印良品','muji','無印']},
  {id:'daiso',name:'DAISO ダイソー',cat:'life',keys:['ダイソー','daiso','大創']},
- {id:'loft',name:'LOFT ロフト',cat:'life',keys:['ロフト','loft']},
+ {id:'3coins',name:'3COINS',cat:'life',keys:['3coins','3 coins','スリーコインズ']},
+ {id:'seria',name:'Seria セリア',cat:'life',keys:['セリア','=seria']},
+ {id:'cando',name:'Can★Do キャンドゥ',cat:'life',keys:['キャンドゥ','can do','can★do']},
+ {id:'loft',name:'LOFT ロフト',cat:'life',keys:['ロフト','=loft','loft 店']},
+ {id:'hands',name:'Hands ハンズ',cat:'life',keys:['東急ハンズ','tokyu hands','=hands','^ハンズ']},
+ {id:'nitori',name:'NITORI ニトリ',cat:'life',keys:['ニトリ','nitori','宜得利']},
+ {id:'pokemon',name:'寶可夢中心 ポケモンセンター',cat:'life',keys:['ポケモンセンター','pokemon center','pokémon center','寶可夢中心']},
+ {id:'kiddyland',name:'KIDDY LAND キデイランド',cat:'life',keys:['キデイランド','kiddy land']},
  {id:'lawson',name:'LAWSON ローソン',cat:'cvs',keys:['ローソン','lawson','羅森']},
  {id:'seven',name:'7-Eleven セブン-イレブン',cat:'cvs',keys:['セブン-イレブン','セブンイレブン','7-eleven','seven-eleven','7-11','711']},
  {id:'famima',name:'FamilyMart ファミリーマート',cat:'cvs',keys:['ファミリーマート','familymart','全家']}
 ];
-// 示範優惠券資料庫：region 空陣列＝全日本
-const CATALOG=[
- {cid:'k1',brand:'donki',title:'滿 ¥10,000（稅前）折 ¥1,000',code:'DQ-DB-1000',from:'2026-12-01',to:'2027-03-31',region:[],note:'可和免稅一起用'},
- {cid:'k2',brand:'donki',title:'大阪店限定 滿 ¥5,000 折 ¥500',code:'DQ-OSK-500',from:'2026-12-01',to:'2027-02-28',region:['大阪'],note:'道頓堀、心齋橋等店'},
- {cid:'k3',brand:'donki',title:'沖繩店限定 滿 ¥5,000 送伴手禮',code:'DQ-OKA',from:'2026-12-01',to:'2027-05-31',region:['沖繩'],note:''},
- {cid:'k4',brand:'matsukiyo',title:'免稅後再 7% OFF',code:'MK7-DB',from:'2026-11-01',to:'2027-04-30',region:[],note:'需出示護照'},
- {cid:'k5',brand:'matsukiyo',title:'北海道店限定 滿 ¥8,000 再 3% OFF',code:'MK-HKD3',from:'2026-12-01',to:'2027-03-31',region:['北海道'],note:''},
- {cid:'k6',brand:'sundrug',title:'免稅後 5% OFF',code:'SD5-DB',from:'2026-10-01',to:'2027-06-30',region:[],note:''},
- {cid:'k7',brand:'cocokara',title:'最高 7% OFF（依金額）',code:'CK7-DB',from:'2026-12-01',to:'2027-03-31',region:[],note:''},
- {cid:'k8',brand:'bic',title:'免稅 10% ＋ 最高 7% 折扣',code:'BIC-DB-7',from:'2026-09-01',to:'2027-08-31',region:[],note:'限海外旅客'},
- {cid:'k9',brand:'yodobashi',title:'免稅再 5% OFF',code:'YD5-DB',from:'2026-12-01',to:'2027-02-28',region:[],note:''},
- {cid:'k10',brand:'uniqlo',title:'滿 ¥10,000 送環保袋',code:'UQ-BAG',from:'2026-12-15',to:'2027-01-31',region:[],note:'免稅櫃台出示'},
- {cid:'k11',brand:'muji',title:'滿 ¥5,000 九五折',code:'MJ95',from:'2026-12-01',to:'2027-01-15',region:[],note:''},
- {cid:'k12',brand:'loft',title:'免稅後 5% OFF',code:'LF5',from:'2026-12-01',to:'2027-03-31',region:[],note:''},
- {cid:'k13',brand:'daiso',title:'滿 ¥1,000 送購物袋',code:'',from:'2026-12-01',to:'2027-12-31',region:[],note:''},
- {cid:'k14',brand:'seven',title:'指定飲料買一送一',code:'711-B1G1',from:'2026-12-10',to:'2027-01-10',region:[],note:'看店內 POP'},
- {cid:'k15',brand:'lawson',title:'炸雞 ¥30 折價',code:'LW-30',from:'2026-12-01',to:'2026-12-31',region:[],note:''},
- {cid:'k16',brand:'famima',title:'Famichiki 第二份半價',code:'FM-HALF',from:'2026-12-01',to:'2027-02-28',region:[],note:''}
-];
+
+/* 店家優惠庫：2026-12-13 查證。st：ok＝有券、check＝有券但可能過期或條件待確認、none＝查過沒找到旅客專屬券
+   live：券頁是即時條碼，不能用截圖，出示時要開網路 */
+const LIB_CHECKED='2026-12-13';
+const LJ=x=>`https://livejapan.com/public/operation/coupon/${x}/zh-tw.html`;
+const JN='https://www.japanuts.com/2023/03/DPcoupon.html';
+const NOCP='查過沒有旅客專屬折價券。可退稅的店仍可辦退稅；付款時用回饋最高的支付工具。';
+const LIB=[
+ {cid:'L-donki',brand:'donki',st:'ok',live:true,title:'含稅滿 ¥11,000 折 5%、滿 ¥33,000 折 7%',how:'結帳「前」給店員掃券頁的即時條碼（不收截圖，要開網路），同時出示護照。APITA、PIAGO 也能用。不能和 majica 併用；酒、菸、遊戲主機、Apple、名牌精品不適用。',url:LJ('donki'),src:'LIVE JAPAN'},
+ {cid:'L-bic',brand:'bic',st:'ok',title:'電器 7%／藥妝日用 5%／清酒 3%',how:'折後滿 ¥5,000。可存截圖，結帳前出示。コジマ、Air BIC 也能用。Apple、Panasonic、FUJIFILM、DJI、SEIKO、遊戲機不適用；酒要分開結帳。',to:'2027-04-30',url:LJ('biccamera'),src:'LIVE JAPAN'},
+ {cid:'L-tsuruha',brand:'tsuruha',st:'ok',title:'含稅滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'限可退稅的旅客，結帳前出示券頁和護照。不能和其他優惠併用，部分商品不適用。',url:LJ('tsuruhadrug'),src:'LIVE JAPAN'},
+ {cid:'L-sundrug',brand:'sundrug',st:'ok',title:'稅前滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'結帳前出示券頁和護照，同一頁可重複用（每筆一次）。部分藥品、化妝品（含專櫃）不適用。',url:LJ('sundrug'),src:'LIVE JAPAN'},
+ {cid:'L-satudora',brand:'satudora',st:'ok',title:'退稅＋再 5% OFF',how:'北海道、沖繩的可退稅門市適用。結帳前出示券頁和護照。',url:LJ('satudora'),src:'LIVE JAPAN'},
+ {cid:'L-matsukiyo',brand:'matsukiyo',st:'check',title:'滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'待確認：LIVE JAPAN 標「即將推出」，LikeJapan 的券寫到 2026/03/31，現在可能沒有有效券。到店看收銀台旁的外國旅客海報，或問「クーポンはありますか？」。',url:'https://www.likejapan.com/en/?p=60161',src:'LikeJapan'},
+ {cid:'L-cocokara',brand:'cocokara',st:'check',title:'最高 7% OFF（和松本清同集團）',how:'待確認：LIVE JAPAN 標「即將推出」。到店看海報或問店員。',url:'https://www.likejapan.com/en/?p=60402',src:'LikeJapan'},
+ {cid:'L-welcia',brand:'welcia',st:'check',title:'稅前滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 8%',how:'待確認：找到的券寫到 2026/09/30，可能已換新版。要用 LikeJapan App 出示；專櫃化妝品、處方藥、菸酒不適用。',url:'https://www.likejapan.com/en/?p=60395',src:'LikeJapan'},
+ {cid:'L-kokumin',brand:'kokumin',st:'check',title:'含退稅最高 18% OFF',how:'待確認：LikeJapan App 的券，每個帳號限用一次，不能和其他券併用。',src:'LikeJapan'},
+ {cid:'L-cosmos',brand:'cosmos',st:'check',title:'退稅＋最高 7% OFF',how:'待確認：每天限用一次。東京門市不多，主要在九州、關西。',url:'https://www.likejapan.com/en/travel/japan-travel-coupon-cosmos-drugstore/',src:'LikeJapan'},
+ {cid:'L-yamada',brand:'yamada',st:'ok',title:'退稅＋再 7% OFF',how:'LABI 等可退稅門市適用，結帳前出示券頁和護照。',url:LJ('yamadadenki'),src:'LIVE JAPAN'},
+ {cid:'L-edion',brand:'edion',st:'ok',title:'退稅＋再 5–7% OFF',how:'結帳前出示券頁和護照。',url:LJ('edion'),src:'LIVE JAPAN'},
+ {cid:'L-laox',brand:'laox',st:'ok',title:'退稅＋再 8% OFF',how:'結帳前出示券頁和護照。',url:LJ('laox'),src:'LIVE JAPAN'},
+ {cid:'L-joshin',brand:'joshin',st:'ok',title:'退稅＋再 8% OFF',how:'結帳前出示券頁和護照。',url:LJ('joshin'),src:'LIVE JAPAN'},
+ {cid:'L-takeya',brand:'takeya',st:'ok',title:'退稅＋再 3–7% OFF',how:'上野御徒町的折扣百貨。結帳前出示券頁和護照。',url:LJ('takeya'),src:'LIVE JAPAN'},
+ {cid:'L-mitsui',brand:'mitsui',st:'ok',title:'最高 10% OFF 優惠手冊＋小禮物',how:'先到館內服務台或觀光諮詢處出示券頁（帶護照）換手冊，再到手冊上的店家用。LaLaport 和三井 Outlet 都適用。',url:LJ('mitsui'),src:'LIVE JAPAN'},
+ {cid:'L-odakyu',brand:'odakyu',st:'ok',title:'含稅滿 ¥1,000 打 94 折',how:'新宿店。只能用現金、銀聯、支付寶、微信付款（不能刷一般信用卡）。',to:'2028-03-31',url:LJ('odakyudepartmentstore'),src:'LIVE JAPAN'},
+ {cid:'L-tobu',brand:'tobu',st:'ok',title:'稅前滿 ¥1,000 打 95 折',how:'池袋本店。先到 2F 旅客服務中心出示護照換券。',to:'2027-09-30',url:LJ('tobudepartmentstore'),src:'LIVE JAPAN'},
+ {cid:'L-keio',brand:'keio',st:'ok',title:'稅前滿 ¥3,000 打 95 折',how:'新宿店，限外國旅客。不能和京王卡折扣併用。',to:'2027-03-31',url:LJ('keioshinjukudepartmentstore'),src:'LIVE JAPAN'},
+ {cid:'L-takashimaya',brand:'takashimaya',st:'ok',title:'稅前滿 ¥3,000 打 95 折（Shopper\'s Card）',how:'先到免稅櫃台出示護照領卡，卡效期 1 個月。鐘錶、珠寶等不適用。',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-imhd',brand:'imhd',st:'ok',title:'單件 ¥3,000 以上打 95 折',how:'到免稅櫃台出示護照辦外國旅客卡（3 年有效）。特價品、部分品牌、食品不適用。',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-daimaru',brand:'daimaru',st:'ok',title:'含稅滿 ¥3,000 打 95 折',how:'結帳時出示護照和券。食品、餐廳、特價品、精品鐘錶不適用。',to:'2027-08-31',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-seibusogo',brand:'seibusogo',st:'ok',title:'稅前滿 ¥1,000 打 95 折',how:'西武池袋、そごう橫濱等店。結帳前出示券和護照。',to:'2027-12-31',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-matsuya',brand:'matsuya',st:'ok',title:'用合作台灣卡付款打 95 折',how:'到 3F 外國客服務台出示玉山、台灣樂天、華南、永豐或台北富邦的卡領券，限當天，要用同一張卡付款（富邦 J 卡可以）。',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-marui',brand:'marui',st:'ok',title:'用 JCB 卡付款打 95 折',how:'整筆用 JCB 卡付（富邦 J 卡就是 JCB）。用中信卡全額付款是 9 折。',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-hankyu',brand:'hankyu',st:'ok',title:'打 95 折',how:'先到服務中心出示護照，再用 App 的券。主要在大阪。',url:LJ('hankyuhanshindepartmentstore'),src:'LIVE JAPAN',region:['大阪']},
+ {cid:'L-kintetsu',brand:'kintetsu',st:'ok',title:'稅前滿 ¥2,000 打 95 折',how:'只限現金或信用卡；食品、特價品、餐廳不適用。',to:'2026-12-31',url:LJ('kintetsudepartmentstore'),src:'LIVE JAPAN',region:['大阪']},
+ {cid:'L-aeon',brand:'aeon',st:'check',title:'部分 AEON 門市打 95 折',how:'待確認：只有部分門市有，結帳時出示券。',url:JN,src:'日本失心瘋俱樂部'},
+ {cid:'L-lotte',brand:'lotteduty',st:'ok',title:'免稅價再折 ¥1,000–2,000',how:'銀座樂天免稅店，結帳前出示券頁。',url:LJ('lotte'),src:'LIVE JAPAN'},
+ {cid:'L-aoki',brand:'aoki',st:'ok',title:'退稅＋再 10% OFF',how:'結帳前出示券頁和護照。',url:LJ('aoki'),src:'LIVE JAPAN'},
+ {cid:'L-orihica',brand:'orihica',st:'ok',title:'退稅＋再 10% OFF',how:'結帳前出示券頁和護照。',url:LJ('orihica'),src:'LIVE JAPAN'},
+ {cid:'L-snowpeak',brand:'snowpeak',st:'ok',title:'退稅＋最高再 7% OFF',how:'結帳前出示券頁和護照。',url:LJ('snowpeak'),src:'LIVE JAPAN'},
+ {cid:'L-yodobashi',brand:'yodobashi',st:'none',title:'沒有旅客折價券，改給點數',how:'現金或簽帳卡 10%、信用卡 8% 點數（1 點＝¥1，下次買東西折抵）。只來一次的話，點數要當場用掉才划算。',url:'https://watabi.org/en/articles/yodobashi-camera-guide',src:'Watabi'},
+ {cid:'L-lumine',brand:'lumine',st:'none',title:'沒找到旅客專屬券',how:NOCP},
+ {cid:'L-parco',brand:'parco',st:'none',title:'沒找到旅客專屬券',how:NOCP},
+ ...['daikoku','sugi','ainz','osdrug','seiyu','uniqlo','gu','abcmart','muji','daiso','3coins','seria','cando','loft','hands','nitori','pokemon','kiddyland'].map(b=>({cid:'L-'+b,brand:b,st:'none',title:'沒找到旅客專屬券',how:NOCP})),
+ ...['lawson','seven','famima'].map(b=>({cid:'L-'+b,brand:b,st:'none',title:'沒有旅客券',how:'超商沒有旅客專屬券，一般也不能退稅。店內的買一送一、第二件折扣看貨架 POP；付款用回饋最高的支付工具。'}))
+].map(l=>({region:[],from:'',to:'',...l}));
+const TAXNOTE='2026/11/1 起日本改成「先付後退」：結帳先付含稅價，同店同日稅前滿 ¥5,000 才能退。出境時給海關確認（購買後 90 天內），再於 180 天內到 J-TaxRefund 登錄退款方式（信用卡、支付寶、微信，或機場領現金要手續費）。券上寫的「免稅 10%」現在是事後退回，券的折扣則是當場折。';
+const GENERIC_TIP='優惠庫沒有這家店。大一點的店結帳前可以問：「クーポンや免税はありますか？」（有優惠券或可以退稅嗎？），也看看收銀台旁有沒有外國旅客海報。';
 // 示範地點：[店名, 往東公尺, 往下（南）公尺]
 const DEMO={
  shinjuku:{label:'東京・新宿三丁目',stores:[['ドン・キホーテ 新宿東口本店',14,-9],['マツモトキヨシ 新宿三丁目店',-38,24],['ビックカメラ 新宿東口店',-70,52],['ユニクロ 新宿三丁目店',82,-48],['ローソン 新宿三丁目店',30,96],['純喫茶 さくら',-24,-110]]},
@@ -575,14 +667,16 @@ const DEMO={
 };
 const KEY='coupon-radar-v1';
 let S;
-const seed=()=>({brands:[],trips:[],coupons:[
- {id:uid(),brand:'donki',title:'滿 ¥10,000（稅前）折 ¥1,000',code:'DQ-SAMPLE-1000',exp:'2027-03-31',note:'結帳前出示；可和免稅一起用',used:false},
- {id:uid(),brand:'matsukiyo',title:'免稅後再 7% OFF',code:'MK7-SAMPLE',exp:'2027-01-15',note:'需出示護照',used:false}],
+const seed=()=>({brands:[],trips:[],coupons:[],libV:1,
  wishes:[{id:uid(),text:'合利他命 EX Plus',target:'cat:drug',done:false},{id:uid(),text:'Lion 眼藥水',target:'cat:drug',done:false},{id:uid(),text:'Kit Kat 抹茶口味（大包裝）',target:'donki',done:false},{id:uid(),text:'行動電源 10000mAh',target:'cat:elec',done:false}]});
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.coupons)S=seed();
 S.trips=S.trips||[];S.brands=S.brands||[];S.wishes=S.wishes||[];S.expenses=S.expenses||[];S.tools=S.tools||[];
 const SCHEMA=2;S.v=SCHEMA;
+// 舊版的示範券（k1…k16、SAMPLE）代碼是假的，換成真實優惠庫時一次清掉
+if(!S.libV){const fake=c=>/^k\d+$/.test(c.catId||'')||/SAMPLE/.test(c.code||''),gone=new Set(S.coupons.filter(fake).map(c=>c.id));
+ if(gone.size){S.coupons=S.coupons.filter(c=>!gone.has(c.id));S.trips.forEach(t=>t.coupons=t.coupons.filter(id=>!gone.has(id)));S.libNote=gone.size}
+ S.libV=1}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('手機空間不足，這次沒存進去（截圖太大？）');return false}};
 
 const brands=()=>BRANDS.concat(S.brands);
@@ -595,7 +689,20 @@ const art=dest=>`<svg class="art" aria-hidden="true"><use href="#a-${ART[dest&&d
 const short=b=>b?b.name.split(/\s(?=[^\x00-\x7F])/)[0]:'';
 const catOf=(b,cat)=>{const c=b?b.cat:cat;return CATCOL[c]?c:'other'};
 const stk=(b,cat)=>{const c=catOf(b,cat);return `<span class="stk" style="--c:${CATCOL[c]}">${ico('c-'+c)}${esc(b?short(b):CATS[c])}</span>`};
-const brandsIn=txt=>{const low=txt.toLowerCase();return brands().filter(b=>b.keys.some(k=>k&&low.includes(k.toLowerCase())))};
+// fields：已轉小寫的欄位值。行程文字是一整段，不套用 = 和 ^ 規則
+const keyHit=(fields,k)=>{k=String(k||'').toLowerCase();if(!k)return false;if(k[0]==='=')return fields.some(f=>f===k.slice(1));if(k[0]==='^')return fields.some(f=>f.startsWith(k.slice(1)));return fields.some(f=>f.includes(k))};
+const brandsIn=txt=>{const low=[txt.toLowerCase()];return brands().filter(b=>b.keys.some(k=>!/^[=^]/.test(k)&&keyHit(low,k)))};
+// 自訂品牌和內建品牌重複（例如之前手動加的 LaLaport、西友）就併入內建品牌，券和清單跟著搬過去
+function mergeBrands(){
+ const norm=k=>String(k).toLowerCase().replace(/^[=^]/,'').replace(/\s+/g,''),map={};
+ S.brands=S.brands.filter(cb=>{const ks=new Set((cb.keys||[]).map(norm));const hit=BRANDS.find(b=>b.keys.some(k=>ks.has(norm(k))));if(hit){map[cb.id]=hit.id;return false}return true});
+ S.coupons.forEach(c=>{if(map[c.brand])c.brand=map[c.brand]});
+ S.wishes.forEach(w=>{if(map[w.target])w.target=map[w.target]});
+ return Object.keys(map).length;
+}
+mergeBrands();
+const libOf=id=>LIB.filter(l=>l.brand===id);
+const libLive=(id,now=today())=>libOf(id).filter(l=>l.st!=='none'&&!(l.to&&l.to<now)&&!S.coupons.some(c=>c.catId===l.cid));
 
 /* ---------- 行程解析與優惠券配對 ---------- */
 const DAYRE=/^\s*(day\s*\d+|d\d+\b|第\s*[一二三四五六七八九十\d]+\s*天|\d{1,2}\s*[\/月]\s*\d{1,2}\s*日?)/i;
@@ -615,7 +722,7 @@ function icsToText(t){
 function suggest(trip){
  const days=parseDays(trip.text),lowDays=days.map(d=>(d.label+' '+d.text).toLowerCase());
  const firstDay=(keys)=>{for(let i=0;i<days.length;i++){const k=keys.find(k=>k&&lowDays[i].includes(k.toLowerCase()));if(k)return{i,k}}return null};
- const pool=CATALOG.map(c=>({key:'db:'+c.cid,brand:c.brand,title:c.title,from:c.from,to:c.to,region:c.region,src:'資料庫',c}))
+ const pool=LIB.filter(c=>c.st!=='none').map(c=>({key:'db:'+c.cid,brand:c.brand,title:c.title,from:c.from,to:c.to,region:c.region,src:'優惠庫',c}))
   .concat(S.coupons.filter(c=>!c.catId&&!c.used).map(c=>({key:'own:'+c.id,brand:c.brand,title:c.title,from:'',to:c.exp,region:[],src:'我的券',c})));
  const out=[];
  for(const p of pool){
@@ -636,7 +743,11 @@ function suggest(trip){
 function adopt(sg){ // 把建議轉成實際存在 S.coupons 的券，回傳 id
  if(sg.key.startsWith('own:'))return sg.c.id;
  const ex=S.coupons.find(c=>c.catId===sg.c.cid);if(ex)return ex.id;
- const id=uid();S.coupons.push({id,catId:sg.c.cid,brand:sg.c.brand,title:sg.c.title,code:sg.c.code,exp:sg.c.to,note:sg.c.note,used:false});return id;
+ return libSave(sg.c);
+}
+function libSave(l){ // 把優惠庫的券存成我的券（保留券頁連結）
+ const ex=S.coupons.find(c=>c.catId===l.cid);if(ex)return ex.id;
+ const id=uid();S.coupons.push({id,catId:l.cid,brand:l.brand,title:l.title,code:'',exp:l.to||'',note:(l.st==='check'?'待確認・':'')+l.how,url:l.url||'',used:false});return id;
 }
 function tripState(t){
  const now=today();
@@ -766,15 +877,15 @@ function openTrip(id){
 
 /* ---------- 到店定位 ---------- */
 function match(tags){
- const txt=['name','brand','brand:ja','brand:en','name:ja','name:en','name:zh'].map(k=>tags[k]||'').join('|').toLowerCase();
- const b=brands().find(b=>b.keys.some(k=>k&&txt.includes(k.toLowerCase())));
+ const f=['name','brand','brand:ja','brand:en','name:ja','name:en','name:zh'].map(k=>String(tags[k]||'').toLowerCase().trim()).filter(Boolean);
+ const b=brands().find(b=>b.keys.some(k=>keyHit(f,k)));
  return {brand:b,cat:b?.cat||OSMCAT[tags.shop]||OSMCAT[tags.amenity]||'other'};
 }
 function hits(brand,cat){
  const now=today();
  const cps=brand?S.coupons.filter(c=>c.brand===brand.id&&!c.used&&(!c.exp||c.exp>=now)):[];
  const ws=S.wishes.filter(w=>!w.done&&((brand&&w.target===brand.id)||w.target==='cat:'+cat));
- return {cps,ws};
+ return {cps,ws,lib:brand?libLive(brand.id,now):[]};
 }
 const R=6371e3,RAD=Math.PI/180;
 let stores=[];
@@ -827,11 +938,11 @@ function finish(acc){
  if(!n){status('附近 90m 內沒找到店鋪，可以手動選品牌');return}
  const h=hits(n.brand,n.cat);
  status(`最近的是「${n.name}」，約 ${n.d}m`);
- if(n.d<=Math.max(40,acc)&&(h.cps.length||h.ws.length)){try{navigator.vibrate?.([80,60,80])}catch(e){}openSheet(n)}
+ if(n.d<=Math.max(40,acc)&&(h.cps.length||h.ws.length||h.lib.length)){try{navigator.vibrate?.([80,60,80])}catch(e){}openSheet(n)}
 }
 function renderStores(){
- $('#stores').innerHTML=stores.length?stores.map((s,i)=>{const h=hits(s.brand,s.cat),hit=h.cps.length||h.ws.length;
-  return `<button class="store rise${hit?' hit':''}" data-i="${i}"><span class="dist">${s.d}<small>m</small></span><span class="tx"><b>${esc(s.name)}</b><span class="stks">${stk(s.brand,s.cat)}${h.cps.length?`<span class="tag">${h.cps.length} 張券</span>`:''}${h.ws.length?`<span class="tag tw">清單 ${h.ws.length}</span>`:''}</span></span>${ico('i-arrow')}</button>`}).join(''):'<div class="empty">附近沒有店鋪資料。</div>';
+ $('#stores').innerHTML=stores.length?stores.map((s,i)=>{const h=hits(s.brand,s.cat),hit=h.cps.length||h.ws.length||h.lib.length,nc=h.cps.length+h.lib.length;
+  return `<button class="store rise${hit?' hit':''}" data-i="${i}"><span class="dist">${s.d}<small>m</small></span><span class="tx"><b>${esc(s.name)}</b><span class="stks">${stk(s.brand,s.cat)}${nc?`<span class="tag">${nc} 張券</span>`:''}${h.ws.length?`<span class="tag tw">清單 ${h.ws.length}</span>`:''}</span></span>${ico('i-arrow')}</button>`}).join(''):'<div class="empty">附近沒有店鋪資料。</div>';
  // 地圖貼紙：依相對方位擺放，避開中間按鈕
  const placed=[],cl=(v,m)=>Math.max(-m,Math.min(m,v));
  $('#mapStk').innerHTML=stores.slice(0,6).map((s,i)=>{
@@ -842,7 +953,7 @@ function renderStores(){
   for(let k=0;k<6;k++){const p=placed.find(p=>Math.abs(p.x-x)<112&&Math.abs(p.y-y)<34);if(!p)break;y=cl(y+(y>=p.y?36:-36),125)}
   placed.push({x,y});
   const h=hits(s.brand,s.cat),c=catOf(s.brand,s.cat);
-  return `<button class="mstk${h.cps.length||h.ws.length?' hit':''}" data-i="${i}" style="left:calc(50% + ${x.toFixed(0)}px);top:calc(50% + ${y.toFixed(0)}px);--r:${i%2?3:-3}deg;--c:${CATCOL[c]}">${ico('c-'+c)}${esc(s.brand?short(s.brand):s.name)}</button>`}).join('');
+  return `<button class="mstk${h.cps.length||h.ws.length||h.lib.length?' hit':''}" data-i="${i}" style="left:calc(50% + ${x.toFixed(0)}px);top:calc(50% + ${y.toFixed(0)}px);--r:${i%2?3:-3}deg;--c:${CATCOL[c]}">${ico('c-'+c)}${esc(s.brand?short(s.brand):s.name)}</button>`}).join('');
 }
 
 /* 優惠券：列表用橫式票根，抽屜裡用直式票根（含 QR） */
@@ -852,7 +963,7 @@ function cpCard(c,inSheet,why,tripId){
  const stamp=c.used?'<span class="used-stamp">USED</span>':'';
  const pend=c.source==='muse'&&!c.verified;
  const museTag=pend?'<div class="stks"><span class="tag muse">Muse 找到・待確認</span></div>':'';
- const museActs=(pend?`<button class="ghost" data-verify="${c.id}">確認無誤</button>`:'')+(safeUrl(c.url)?`<a class="ghost" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">來源網頁</a>`:'');
+ const museActs=(pend?`<button class="ghost" data-verify="${c.id}">確認無誤</button>`:'')+(safeUrl(c.url)?`<a class="ghost" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${c.catId?'打開券頁':'來源網頁'}</a>`:'');
  why=why||'';
  // 列表與旅行頁：精簡橫式票根；按「出示」才開 QR
  if(!inSheet||tripId)return `<div class="tkw rise"><div class="tk${c.used?' used':''}" style="--c:${CATCOL[cat]}"><div class="stub">${ico('c-'+cat)}</div><div class="tkb"><small class="bn">${esc(b?.name||'已刪除的品牌')}</small><h3>${esc(c.title)}</h3><div class="meta">${meta}</div>${museTag}${why?`<span class="why">${esc(why)}</span>`:''}
@@ -861,11 +972,26 @@ function cpCard(c,inSheet,why,tripId){
   ${c.code||c.img?`<div class="perf"></div><div class="bot">${c.code?`<div class="qr" data-qr="${esc(c.code)}"></div><div class="code">${esc(c.code)}</div>`:''}${c.img?`<img class="shot" src="${esc(c.img)}" alt="優惠券截圖">`:''}</div>`:''}
   <div class="acts"><button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${museActs}</div>${stamp}</div></div>`;
 }
+/* 優惠庫的券：不用先存，到店就會出現 */
+const LIBST={ok:['tag','有券'],check:['tag tq','待確認'],none:['tag tn','沒有券']};
+function libCard(l){
+ const b=brandOf(l.brand),cat=catOf(b,'other'),u=safeUrl(l.url),[tc,tt]=LIBST[l.st];
+ return `<div class="tkw rise"><div class="tkv lib">${stk(b,cat)}<h3>${esc(l.title)}</h3><div class="meta">${l.to?`到期 ${esc(l.to)}`:'券上沒寫期限'}・${esc(l.src||'')} 查證於 ${LIB_CHECKED}</div>
+  <div class="stks"><span class="${tc}">${tt}</span>${l.live?'<span class="tag tw">要開網路出示即時條碼</span>':''}</div><p class="how">${esc(l.how)}</p>
+  <div class="acts">${u?`<a class="btn-lil" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打開券頁</a>`:''}<button class="ghost" data-libsave="${l.cid}">存進我的券</button></div></div></div>`;
+}
+function noCoupon(b){
+ const n=b&&libOf(b.id).find(l=>l.st==='none'),old=b&&libOf(b.id).find(l=>l.to&&l.to<today());
+ const msg=n?`${n.title}（${LIB_CHECKED} 查過）。${n.how}`:old?`優惠庫的券 ${old.to} 已經過期，到店看看有沒有新版。`:b?`優惠庫還沒收錄 ${short(b)}。${GENERIC_TIP.replace('優惠庫沒有這家店。','')}`:GENERIC_TIP;
+ const u=n&&safeUrl(n.url);
+ return `<div class="nocp"><p>${esc(msg)}</p>${u?`<a class="ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">資料來源</a>`:''}</div>`;
+}
 let sheetStore=null;
 function openSheet(s){
  sheetStore=s;openTripId=null;draft=null;const h=hits(s.brand,s.cat);
  $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${s.d!=null?'距離約 '+s.d+'m':'出示優惠'}</p><h2>${esc(s.name)}</h2><div class="stks">${stk(s.brand,s.cat)}</div></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
- <div class="pb"><button class="btn-lil" data-addexp data-store="${esc(s.name)}" data-brand="${esc(s.brand?.id||'')}" style="width:100%;margin-top:4px">＋ 在這裡記一筆</button><h3>可以用的<em>優惠券</em>（${h.cps.length}）</h3>${h.cps.length?h.cps.map(c=>cpCard(c,true)).join(''):`<div class="empty" style="padding:10px">${s.brand?'這個品牌還沒有存券。':'這間店沒對應到品牌，可在「優惠券」頁新增自訂品牌。'}</div>`}
+ <div class="pb"><button class="btn-lil" data-addexp data-store="${esc(s.name)}" data-brand="${esc(s.brand?.id||'')}" style="width:100%;margin-top:4px">＋ 在這裡記一筆</button><h3>可以用的<em>優惠券</em>（${h.cps.length+h.lib.length}）</h3>${h.cps.map(c=>cpCard(c,true)).join('')}${h.lib.map(l=>libCard(l)).join('')}${h.cps.length||h.lib.length?'':noCoupon(s.brand)}
+ ${['cvs','food'].includes(catOf(s.brand,s.cat))?'':`<details class="taxnote"><summary>退稅新制（2026/11/1 起）</summary><p>${esc(TAXNOTE)}</p></details>`}
  <h3>別忘了<em>買</em>（${h.ws.length}）</h3>${h.ws.length?`<div class="nb">${h.ws.map(wRow).join('')}</div>`:'<div class="empty" style="padding:10px">清單裡沒有要在這裡買的東西。</div>'}</div>`;
  $('#sheet').classList.add('on');$('#pane').scrollTop=0;qrs();
 }
@@ -875,7 +1001,8 @@ const wRow=w=>`<label class="wi${w.done?' done':''}"><input type="checkbox" data
 
 function fillSelects(){
  const bo=brands().map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
- $('#cpBrand').innerHTML=bo;$('#manBrand').innerHTML=bo;
+ const boG=Object.entries(CATS).map(([k,v])=>{const L=brands().filter(b=>catOf(b)===k);return L.length?`<optgroup label="${v}">${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}).join('');
+ $('#cpBrand').innerHTML=boG;$('#manBrand').innerHTML=boG;
  $('#wTarget').innerHTML=`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>`<option value="cat:${k}">任何${v}</option>`).join('')}</optgroup><optgroup label="指定品牌">${bo}</optgroup>`;
  $('#brCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 }
@@ -884,12 +1011,28 @@ function renderCp(){
  $('#cpList').innerHTML=L.length?L.map(c=>cpCard(c,false)).join(''):'<div class="empty">還沒有優惠券。</div>';
  $('#cpCount').textContent=`${S.coupons.filter(c=>!c.used).length} 張可用`;
 }
+// 優惠庫清單：沒打字時列出有券的店；有打字時連「沒有券」「未收錄」的店都列，讓人確定不是漏看
+const libNorm=s=>String(s||'').toLowerCase().replace(/^[=^]/,'').replace(/[\s・·\-]/g,'');
+function libStatus(b){const L=libOf(b.id),now=today(),ok=L.find(l=>l.st==='ok'&&!(l.to&&l.to<now)),ck=L.find(l=>l.st==='check'&&!(l.to&&l.to<now)),no=L.find(l=>l.st==='none');
+ return ok?{k:'ok',l:ok}:ck?{k:'check',l:ck}:no?{k:'none',l:no}:{k:'na',l:null}}
+function renderLib(){
+ const q=libNorm($('#libQ').value),order=Object.keys(CATS);
+ let L=brands().map(b=>({b,s:libStatus(b)}));
+ L=q?L.filter(({b})=>[b.name,b.id,...b.keys].some(k=>libNorm(k).includes(q))):L.filter(x=>x.s.k==='ok'||x.s.k==='check');
+ L.sort((x,y)=>order.indexOf(catOf(x.b))-order.indexOf(catOf(y.b))||(x.s.k==='ok'?0:1)-(y.s.k==='ok'?0:1));
+ const badge={ok:'<span class="tag">有券</span>',check:'<span class="tag tq">待確認</span>',none:'<span class="tag tn">沒有券</span>',na:'<span class="tag tn">未收錄</span>'};
+ const rows=L.map(({b,s})=>{const c=catOf(b);return `<button class="librow" data-libb="${esc(b.id)}"><span class="lst" style="--c:${CATCOL[c]}">${ico('c-'+c)}</span><span class="tx"><b>${esc(b.name)}</b><small>${esc(s.l?s.l.title:'還沒有資料，可以自己新增券')}</small></span>${badge[s.k]}</button>`}).join('');
+ const wasOpen=!!$('#libList details[open]');
+ $('#libList').innerHTML=!q?`<details class="liball"${wasOpen?' open':''}><summary>看全部有券的店（${L.length} 家）</summary><div style="margin-top:10px">${rows}</div></details>`:L.length?rows
+  :`<div class="nocp"><p>優惠庫找不到「${esc($('#libQ').value.trim())}」。${esc(GENERIC_TIP.replace('優惠庫沒有這家店。',''))}</p></div>`;
+ $('#libNote').textContent=`查證於 ${LIB_CHECKED}`;
+}
 function renderW(){
  const L=[...S.wishes].sort((a,b)=>a.done-b.done);
  $('#wList').innerHTML=L.length?L.map(wRow).join(''):'<div class="empty">清單是空的。</div>';
  $('#wCount').textContent=`${S.wishes.filter(w=>!w.done).length} 項未買`;
 }
-function all(){save();renderHome();renderCp();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
+function all(){save();renderHome();renderCp();renderLib();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
 
 let undo=null,tt;
 function toast(msg,fn){$('#toastMsg').textContent=msg;undo=fn||null;$('#toastUndo').style.display=fn?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
@@ -984,6 +1127,7 @@ function applyImport(mode){
   d.trips.forEach(t=>{t.coupons=[...new Set(t.coupons.map(id=>remap[id]||id))];t.why=Object.fromEntries(Object.entries(t.why).map(([k,v])=>[remap[k]||k,v]))});
   for(const k of DATA_KEYS){const ids=new Set(S[k].map(x=>x.id)),add=d[k].filter(x=>!ids.has(x.id));S[k].push(...add);added+=add.length}
  }
+ mergeBrands();
  if(!save()){S=JSON.parse(snap);save();toast('手機空間不足，沒有匯入。');return}
  closeSheet();fillSelects();all();
  toast(mode==='replace'?'已用備份覆蓋全部資料':`已合併，新增 ${added} 筆`,()=>{S=JSON.parse(snap);save();fillSelects();all()});
@@ -1358,8 +1502,10 @@ function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.cl
 document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 document.body.addEventListener('click',e=>{
- const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup]');if(!t)return;
+ const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave]');if(!t)return;
  const ds=t.dataset;
+ if(ds.libb){const b=brandOf(ds.libb);if(b)openSheet({name:b.name,brand:b,cat:b.cat,d:null});return}
+ if(ds.libsave){const l=LIB.find(x=>x.cid===ds.libsave);if(l){libSave(l);all();toast('已存進我的券')}return}
  if(t.id==='museCopy')return museCopy();
  if(t.id==='museRead')return museRead();
  if(t.id==='museAdd')return museAdd();
@@ -1422,8 +1568,10 @@ $('#cpForm').onsubmit=async e=>{e.preventDefault();
 $('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wText').value.trim(),target:$('#wTarget').value,done:false});$('#wText').value='';all();toast('已加入清單')};
 $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
 
-fillSelects();renderHome();renderCp();renderW();renderLedger();
+fillSelects();renderHome();renderCp();renderLib();renderW();renderLedger();
+$('#libQ').addEventListener('input',renderLib);
 if(!S.onb)showOnb();
+if(S.libNote){toast(`已移除 ${S.libNote} 張示範券（券號是假的），真實優惠改看「優惠券」頁的優惠庫`);delete S.libNote;save()}
 }
 </script>
 </body>
