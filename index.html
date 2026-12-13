@@ -514,6 +514,7 @@ a.ghost{text-decoration:none;color:inherit}
   <details class="addbox"><summary>＋ 新增優惠券</summary>
    <form class="add tape" id="cpForm" style="--tp:var(--tape-lilac)">
     <label>品牌<select id="cpBrand" required></select></label>
+    <div class="row2" id="cpNewWrap" hidden><label>店名<input id="cpNewName" placeholder="例：一蘭 新宿店"></label><label>類型<select id="cpNewCat"></select></label></div>
     <label>優惠內容<input id="cpTitle" required placeholder="例：滿 ¥5,000 折 ¥500"></label>
     <div class="row2">
      <label>券號／條碼內容<input id="cpCode" placeholder="可留空"></label>
@@ -1049,7 +1050,8 @@ const wRow=w=>`<label class="wi${w.done?' done':''}"><input type="checkbox" data
 function fillSelects(){
  const bo=brands().map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
  const boG=Object.entries(CATS).map(([k,v])=>{const L=brands().filter(b=>catOf(b)===k);return L.length?`<optgroup label="${v}">${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}).join('');
- $('#cpBrand').innerHTML=boG;$('#manBrand').innerHTML=boG;
+ $('#cpBrand').innerHTML=boG+'<optgroup label="不在清單裡"><option value="__new">其他（自己輸入店名）</option></optgroup>';$('#manBrand').innerHTML=boG;$('#cpNewWrap').hidden=true;
+ $('#cpNewCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}"${k==='other'?' selected':''}>${v}</option>`).join('');
  $('#wTarget').innerHTML=`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>`<option value="cat:${k}">任何${v}</option>`).join('')}</optgroup><optgroup label="指定品牌">${bo}</optgroup>`;
  $('#brCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 }
@@ -1734,8 +1736,14 @@ document.body.addEventListener('input',e=>{if(['eAmt','eDate'].includes(e.target
 
 $('#cpForm').onsubmit=async e=>{e.preventDefault();
  const f=$('#cpImg').files[0];let img='';if(f){try{img=await shrink(f)}catch(x){toast('圖片讀不到，先不附圖')}}
- S.coupons.push({id:uid(),brand:$('#cpBrand').value,title:$('#cpTitle').value.trim(),code:$('#cpCode').value.trim(),exp:$('#cpExp').value,note:$('#cpNote').value.trim(),img,used:false});
- e.target.reset();all();toast('已加入優惠券')};
+ let brand=$('#cpBrand').value;
+ if(brand==='__new'){const name=$('#cpNewName').value.trim();if(!name){toast('請輸入店名');$('#cpNewName').focus();return}
+  // 店名其實是內建品牌（例如打了「唐吉訶德」）就直接用內建的，不另外建
+  const hit=match({name}).brand||brands().find(b=>b.name===name);
+  if(hit)brand=hit.id;else{brand='c-'+uid();S.brands.push({id:brand,name,cat:$('#cpNewCat').value,keys:[name]})}}
+ S.coupons.push({id:uid(),brand,title:$('#cpTitle').value.trim(),code:$('#cpCode').value.trim(),exp:$('#cpExp').value,note:$('#cpNote').value.trim(),img,used:false});
+ e.target.reset();fillSelects();all();toast('已加入優惠券')};
+$('#cpBrand').addEventListener('change',e=>{const on=e.target.value==='__new';$('#cpNewWrap').hidden=!on;if(on)$('#cpNewName').focus()});
 $('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wText').value.trim(),target:$('#wTarget').value,done:false});$('#wText').value='';all();toast('已加入清單')};
 $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
 
