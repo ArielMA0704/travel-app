@@ -79,6 +79,16 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .nocp{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 0 0 1.5px var(--line)}
 .nocp p{margin:0 0 6px;font-size:14px;line-height:1.6}
 .liball summary{font-weight:800;font-size:14.5px;min-height:40px;display:flex;align-items:center;color:var(--ink-soft)}
+.tklink{display:block;color:inherit;text-decoration:none;border-radius:12px;margin:-4px;padding:4px}
+.tklink:active{background:rgb(31 31 31/.05)}
+.tklink .go{display:inline-block;margin-top:6px;font-size:13px;font-weight:800;color:var(--sky,#3B6FB6)}
+.staff{position:fixed;inset:0;z-index:40;background:#fff;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 20px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.staff .sx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px}
+.staff .jp{font-size:clamp(24px,7.4vw,32px);font-weight:800;line-height:1.45;margin:10px 0 12px;color:var(--ink)}
+.staff .jp2{font-size:18px;font-weight:700;line-height:1.6;margin:0 0 16px;color:var(--ink-soft)}
+.staff .scard{background:var(--paper);border-radius:18px;padding:14px;margin-bottom:16px;box-shadow:0 0 0 1.5px var(--line)}
+.staff .scard h3{font-size:18px;margin-top:6px}
+.staff .shot{display:block;width:100%;border-radius:12px;margin-top:10px}
 .taxnote{background:#fff;border-radius:14px;padding:10px 14px;margin:4px 0 12px;box-shadow:0 0 0 1.5px var(--tape-yellow)}
 .taxnote summary{font-weight:800;font-size:14px;min-height:28px}
 .taxnote p{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink-soft)}
@@ -523,6 +533,7 @@ a.ghost{text-decoration:none;color:inherit}
  <div class="foot wrap"><p class="note">優惠庫整理自 LIVE JAPAN 等旅客券網站，條件可能變動，結帳前以券頁為準。</p><div class="btns"><button class="linkbtn" data-backup>資料備份</button><button class="linkbtn" id="replayOnb">重看介紹</button></div></div>
 </main>
 
+<div id="staff" class="staff" role="dialog" aria-label="給店員看" hidden></div>
 <nav class="bar" aria-label="主要頁面">
  <button class="on" data-t="t-home"><svg class="i"><use href="#i-plane"/></svg>旅行</button>
  <button data-t="t-here"><svg class="i"><use href="#i-loc"/></svg>到店</button>
@@ -747,7 +758,7 @@ function adopt(sg){ // 把建議轉成實際存在 S.coupons 的券，回傳 id
 }
 function libSave(l){ // 把優惠庫的券存成我的券（保留券頁連結）
  const ex=S.coupons.find(c=>c.catId===l.cid);if(ex)return ex.id;
- const id=uid();S.coupons.push({id,catId:l.cid,brand:l.brand,title:l.title,code:'',exp:l.to||'',note:(l.st==='check'?'待確認・':'')+l.how,url:l.url||'',used:false});return id;
+ const id=uid();S.coupons.push({id,catId:l.cid,brand:l.brand,title:l.title,code:'',exp:l.to||'',note:(l.st==='check'?'待確認・':'')+l.how,url:l.url||'',src:l.src||'',live:!!l.live,used:false});return id;
 }
 function tripState(t){
  const now=today();
@@ -970,15 +981,33 @@ function cpCard(c,inSheet,why,tripId){
   <div class="acts"><button class="ghost" data-show="${c.id}">出示</button><button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${tripId?`<button class="ghost" data-rmtrip="${c.id}">移出這趟</button>`:`<button class="ghost" data-delc="${c.id}">刪除</button>`}${museActs}</div></div>${stamp}</div></div>`;
  return `<div class="tkw rise"><div class="tkv${c.used?' used':''}">${stk(b,cat)}<h3>${esc(c.title)}</h3><div class="meta">${meta}</div>${museTag}${why?`<span class="why">${esc(why)}</span>`:''}
   ${c.code||c.img?`<div class="perf"></div><div class="bot">${c.code?`<div class="qr" data-qr="${esc(c.code)}"></div><div class="code">${esc(c.code)}</div>`:''}${c.img?`<img class="shot" src="${esc(c.img)}" alt="優惠券截圖">`:''}</div>`:''}
-  <div class="acts"><button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${museActs}</div>${stamp}</div></div>`;
+  <div class="acts">${c.catId?`<button class="ghost" data-staff="c:${c.id}">給店員看</button>`:''}<button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${museActs}${c.catId&&!(c.live||LIB.find(x=>x.cid===c.catId)?.live)?`<label class="ghost">${c.img?'換截圖':'加上券的截圖'}<input type="file" accept="image/*" data-cpimg="${c.id}" hidden></label>`:''}</div>${stamp}</div></div>`;
 }
 /* 優惠庫的券：不用先存，到店就會出現 */
 const LIBST={ok:['tag','有券'],check:['tag tq','待確認'],none:['tag tn','沒有券']};
 function libCard(l){
  const b=brandOf(l.brand),cat=catOf(b,'other'),u=safeUrl(l.url),[tc,tt]=LIBST[l.st];
- return `<div class="tkw rise"><div class="tkv lib">${stk(b,cat)}<h3>${esc(l.title)}</h3><div class="meta">${l.to?`到期 ${esc(l.to)}`:'券上沒寫期限'}・${esc(l.src||'')} 查證於 ${LIB_CHECKED}</div>
+ const head=`${stk(b,cat)}<h3>${esc(l.title)}</h3><div class="meta">${l.to?`到期 ${esc(l.to)}`:'券上沒寫期限'}・${esc(l.src||'')} 查證於 ${LIB_CHECKED}</div>`;
+ return `<div class="tkw rise"><div class="tkv lib">${u?`<a class="tklink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${head}<span class="go">點這張券 → 官方券頁 ↗</span></a>`:head}
   <div class="stks"><span class="${tc}">${tt}</span>${l.live?'<span class="tag tw">要開網路出示即時條碼</span>':''}</div><p class="how">${esc(l.how)}</p>
-  <div class="acts">${u?`<a class="btn-lil" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打開券頁</a>`:''}<button class="ghost" data-libsave="${l.cid}">存進我的券</button></div></div></div>`;
+  <div class="acts">${u?`<a class="btn-lil" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打開官方券頁</a>`:''}<button class="ghost" data-staff="l:${l.cid}">給店員看</button><button class="ghost" data-libsave="${l.cid}">存進我的券</button>${l.live?'':`<label class="ghost">加上券的截圖<input type="file" accept="image/*" data-libimg="${l.cid}" hidden></label>`}</div></div></div>`;
+}
+/* 給店員看：大字日文＋券名＋自己存的截圖，店員看得懂要用哪張券 */
+// 店名取日文假名的部分（ドン・キホーテ、ビックカメラ）；沒有假名就用漢字（高島屋、伊勢丹・三越）
+const jpName=b=>{if(!b)return '';const w=b.name.split(/\s+/),kana=w.filter(x=>/[぀-ヿ]/.test(x)),kanji=w.filter(x=>/[一-鿿]/.test(x));return (kana.length?kana:kanji.length?kanji:w).join(' ')};
+function showStaff(k){
+ const[kind,id]=k.split(':');let c,l;
+ if(kind==='c'){c=S.coupons.find(x=>x.id===id);if(!c)return;l=LIB.find(x=>x.cid===c.catId)}else{l=LIB.find(x=>x.cid===id);c=l&&S.coupons.find(x=>x.catId===l.cid)}
+ const o=c||l;if(!o)return;
+ const b=brandOf(o.brand),u=safeUrl(o.url),live=!!(l?l.live:c.live),src=(l&&l.src)||c?.src||'',img=c?.img||'';
+ $('#staff').innerHTML=`<button class="xbtn sx" id="staffX" aria-label="關閉">✕</button>
+  <p class="kick">給店員看・すみません</p>
+  <p class="jp">${esc(jpName(b))}の<br>訪日外国人向け<br>クーポンを使いたいです。</p>
+  <p class="jp2">${src?esc(src)+' のクーポンです。':''}パスポートを持っています。${live?'<br>この画面のバーコードを読み取ってください。':''}</p>
+  <div class="scard">${stk(b,catOf(b,'other'))}<h3>${esc(o.title)}</h3>${img?`<img class="shot" src="${esc(img)}" alt="券的截圖">`:`<p class="meta">${live?'這張券不收截圖：按下面的按鈕打開官方券頁，讓店員掃即時條碼。':'還沒有截圖。打開官方券頁後截圖，再回來按「加上券的截圖」，下次沒網路也能出示。'}</p>`}</div>
+  ${u?`<a class="btn-pri" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="width:100%">打開官方券頁 ↗</a>`:''}
+  <p class="meta" style="margin-top:12px">中文：我想用這家店給外國旅客的優惠券，我有帶護照。</p>`;
+ $('#staff').hidden=false;$('#staff').scrollTop=0;
 }
 function noCoupon(b){
  const n=b&&libOf(b.id).find(l=>l.st==='none'),old=b&&libOf(b.id).find(l=>l.to&&l.to<today());
@@ -1497,13 +1526,15 @@ $('#stores').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openSheet(sto
 $('#mapStk').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openSheet(stores[+b.dataset.i])};
 $('#manGo').onclick=()=>{const b=brandOf($('#manBrand').value);openSheet({name:b.name,brand:b,cat:b.cat,d:null})};
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('#close'))closeSheet()});
-addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#staff').hidden)$('#staff').hidden=true;else closeSheet()});
 function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.classList.toggle('on',x.dataset.t===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));scrollTo({top:0})}
 document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 document.body.addEventListener('click',e=>{
- const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave]');if(!t)return;
+ const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave],[data-staff],#staffX');if(!t)return;
  const ds=t.dataset;
+ if(ds.staff)return showStaff(ds.staff);
+ if(t.id==='staffX'){$('#staff').hidden=true;return}
  if(ds.libb){const b=brandOf(ds.libb);if(b)openSheet({name:b.name,brand:b,cat:b.cat,d:null});return}
  if(ds.libsave){const l=LIB.find(x=>x.cid===ds.libsave);if(l){libSave(l);all();toast('已存進我的券')}return}
  if(t.id==='museCopy')return museCopy();
@@ -1551,6 +1582,11 @@ document.body.addEventListener('click',e=>{
 });
 document.body.addEventListener('change',async e=>{
  if(e.target.id==='eTrip'||e.target.id==='eDate'){expRec();return}
+ // 優惠庫的券加截圖：先存進我的券再附圖（截圖只存在這支手機）
+ const li=e.target.dataset?.libimg,ci=e.target.dataset?.cpimg;
+ if(li||ci){const f=e.target.files[0];if(!f)return;let img;try{img=await shrink(f)}catch(x){toast('圖片讀不到');return}
+  const id=ci||libSave(LIB.find(x=>x.cid===li)),c=S.coupons.find(x=>x.id===id);if(!c)return;const old=c.img;c.img=img;
+  if(!save()){c.img=old;return}all();toast('已附上券的截圖',()=>{c.img=old;all()});return}
  if(e.target.id==='bkFile'){const f=e.target.files[0];if(!f)return;try{showImport(await f.text())}catch(x){toast('這個檔案讀不到')}return}
  if(e.target.id==='tFile'){const f=e.target.files[0];if(!f)return;try{let txt=await f.text();if(/\.ics$/i.test(f.name)||txt.includes('BEGIN:VCALENDAR'))txt=icsToText(txt);const ta=$('#tText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+txt.trim();renderSug();toast('已讀入行程檔')}catch(x){toast('這個檔案讀不到，請改貼文字')}return}
  const id=e.target.dataset?.w;if(!id)return;const w=S.wishes.find(w=>w.id===id);if(!w)return;w.done=e.target.checked;all()});
