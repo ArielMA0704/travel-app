@@ -307,6 +307,8 @@ nav.bar button.on{background:var(--paper);color:var(--ink)}
 .bkb .ghost{min-height:38px}
 .bkcard{background:var(--paper);border-radius:18px;padding:14px;box-shadow:var(--shadow);display:grid;gap:10px}
 .bkcard p{font-size:14px;color:var(--ink-soft)}
+.syadv summary{font-size:13px;font-weight:700;color:var(--ink-soft);min-height:32px}
+.syadv .fl{margin-top:8px}
 .symode{border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:8px;font-size:14px}
 .symode legend{font-weight:800;font-size:13px;color:var(--ink-soft);padding:0 4px}
 .symode label{display:flex;gap:8px;align-items:center}
@@ -1089,6 +1091,8 @@ const DATA_KEYS=['trips','coupons','wishes','brands','expenses','tools'];
    雲端只有一列（每個使用者一列），用 rev 防止兩台同時寫入互相覆蓋。
    連線設定和登入憑證存在這台裝置（SKEY），不放進程式碼。 */
 const SKEY='coupon-radar-sync';
+// 內建的同步專案（publishable key 本來就是公開用的；資料靠 RLS 保護，帳號由擁有者在 Supabase 後台建立）
+const SB_DEFAULT={url:'https://gwqbrxhfbfmngvyseupb.supabase.co',key:'sb_publishable_FHWW3JAdZrzeEwC32SOsHQ_r3F-mjqW'};
 let SY={};try{SY=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){}
 const sySave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}};
 const hashStr=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return (h>>>0).toString(36)+s.length.toString(36)};
@@ -1163,9 +1167,10 @@ function renderSyncUi(){
  const st=$('#syState');if(st)st.textContent=syMsg||syLabel();
  if(syOn()){el.innerHTML=`<div class="bkcard"><p>已用 <b>${esc(SY.email||'')}</b> 登入。這台裝置的改動會在幾秒內上傳；打開 App 時會先拉一次雲端的新資料。</p>
   <div class="btns"><button class="btn-pri" id="syNow">立即同步</button><button class="ghost" id="syOut">登出這台裝置</button></div><p class="meta">登出只是這台不再同步，資料仍留在這台和雲端。</p></div>`;return}
- el.innerHTML=`<div class="bkcard"><p>手機和電腦用同一組 Email、密碼登入，資料就會同步。Project URL 和 key 在 Supabase 的 Project Settings → API Keys；這些只存在這台裝置。</p>
-  <label class="fl">Project URL<input id="syUrl" value="${esc(SY.url||'')}" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
-  <label class="fl">Publishable key（或 anon key）<input id="syKey" value="${esc(SY.key||'')}" placeholder="sb_publishable_…" autocomplete="off"></label>
+ const cu=SY.url||SB_DEFAULT.url,ck=SY.key||SB_DEFAULT.key,custom=cu!==SB_DEFAULT.url;
+ el.innerHTML=`<div class="bkcard"><p>手機和電腦用同一組 Email、密碼登入，資料就會同步。帳號請向 App 的管理者索取。</p>
+  <details class="syadv"${custom?' open':''}><summary>連線設定（一般不用改）</summary><label class="fl">Project URL<input id="syUrl" value="${esc(cu)}" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+  <label class="fl">Publishable key（或 anon key）<input id="syKey" value="${esc(ck)}" placeholder="sb_publishable_…" autocomplete="off"></label></details>
   <label class="fl">Email<input id="syEmail" type="email" value="${esc(SY.email||'')}" autocomplete="username"></label>
   <label class="fl">密碼（至少 8 個字）<input id="syPw" type="password" autocomplete="current-password" minlength="8"></label>
   ${SY.uidSeen?'':`<fieldset class="symode"><legend>這台裝置原本的資料</legend><label><input type="radio" name="sym" value="merge" checked> 和雲端合併（第一台裝置選這個）</label><label><input type="radio" name="sym" value="cloud"> 改用雲端資料（新裝置、還沒用過選這個）</label></fieldset>`}
