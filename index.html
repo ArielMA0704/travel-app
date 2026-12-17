@@ -175,6 +175,22 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .mstk{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:99px;background:var(--c);border:2.5px solid #fff;box-shadow:0 3px 8px rgb(80 40 30/.18);font-size:12.5px;font-weight:800;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;z-index:2}
 .mstk .i{width:16px;height:16px}
 .mstk.hit::after{content:"";position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--coral);border:1.5px solid #fff}
+/* 3D 地圖：載入成功才蓋過貼紙地圖 */
+#map3d{position:absolute;inset:0;visibility:hidden;font-family:var(--sans)}
+.map.live{height:400px}
+.map.live #map3d{visibility:visible}
+.map.live :is(.park,.park2,.river,#mapStk,.radar i){display:none}
+.map.live .radar{top:auto;bottom:14px;transform:translateX(-50%);z-index:3}
+.map.live #go{width:auto;height:48px;border-radius:99px;padding:0 18px;border-width:3px;font-size:15px;grid-auto-flow:column;gap:6px}
+.map.live #go .i{width:20px;height:20px}
+.map.live #go small{display:none}
+#map3d .mstk{position:static;transform:rotate(var(--r));color:var(--ink);min-height:32px}
+#map3d .mstk.mini{padding:5px}
+#map3d .maplibregl-ctrl-attrib{font-size:10px;line-height:20px}
+#map3d .mk:hover,#map3d .mk:focus-within{z-index:5}
+.mk{position:relative}
+.mk .mstk.hit::after{top:-2px;right:-2px}
+.medot{z-index:4;pointer-events:none;width:22px;height:22px;border-radius:50%;background:var(--sky);border:4px solid #fff;box-shadow:0 2px 8px rgb(0 0 0/.35)}
 #status{text-align:center;min-height:26px;margin:12px 0 0}
 .demo{background:var(--paper);border-radius:18px;padding:14px;margin-top:14px;box-shadow:var(--shadow)}
 .demo p{margin:0 0 10px;font-size:14px}
@@ -499,6 +515,7 @@ a.ghost{text-decoration:none;color:inherit}
   <div class="map">
    <div class="park"></div><div class="park2"></div><div class="river"></div>
    <div id="mapStk"></div>
+   <div id="map3d"></div>
    <div class="radar"><i></i><i></i><button id="go"><svg class="i"><use href="#i-pin"/></svg>我到店了<small>定位並比對</small></button></div>
   </div>
   <p id="status" class="hand">準備好了</p>
@@ -716,9 +733,9 @@ const TAXNOTE='2026/11/1 起日本改成「先付後退」：結帳先付含稅�
 const GENERIC_TIP='優惠庫沒有這家店。大一點的店結帳前可以問：「クーポンや免税はありますか？」（有優惠券或可以退稅嗎？），也看看收銀台旁有沒有外國旅客海報。';
 // 示範地點：[店名, 往東公尺, 往下（南）公尺]
 const DEMO={
- shinjuku:{label:'東京・新宿三丁目',stores:[['ドン・キホーテ 新宿東口本店',14,-9],['マツモトキヨシ 新宿三丁目店',-38,24],['ビックカメラ 新宿東口店',-70,52],['ユニクロ 新宿三丁目店',82,-48],['ローソン 新宿三丁目店',30,96],['純喫茶 さくら',-24,-110]]},
- osaka:{label:'大阪・心齋橋筋',stores:[['マツモトキヨシ 心斎橋店',10,12],['サンドラッグ 心斎橋店',-45,30],['ダイソー 心斎橋店',60,-40],['ドン・キホーテ 道頓堀店',-30,-150],['ファミリーマート 心斎橋筋店',70,85]]},
- sapporo:{label:'札幌・狸小路',stores:[['ドン・キホーテ 札幌狸小路本店',8,-6],['ココカラファイン 狸小路店',-52,14],['セブン-イレブン 狸小路店',40,60],['ロフト 札幌店',-120,190]]}
+ shinjuku:{label:'東京・新宿三丁目',at:[35.6909,139.7046],stores:[['ドン・キホーテ 新宿東口本店',14,-9],['マツモトキヨシ 新宿三丁目店',-38,24],['ビックカメラ 新宿東口店',-70,52],['ユニクロ 新宿三丁目店',82,-48],['ローソン 新宿三丁目店',30,96],['純喫茶 さくら',-24,-110]]},
+ osaka:{label:'大阪・心齋橋筋',at:[34.6735,135.5013],stores:[['マツモトキヨシ 心斎橋店',10,12],['サンドラッグ 心斎橋店',-45,30],['ダイソー 心斎橋店',60,-40],['ドン・キホーテ 道頓堀店',-30,-150],['ファミリーマート 心斎橋筋店',70,85]]},
+ sapporo:{label:'札幌・狸小路',at:[43.0570,141.3530],stores:[['ドン・キホーテ 札幌狸小路本店',8,-6],['ココカラファイン 狸小路店',-52,14],['セブン-イレブン 狸小路店',40,60],['ロフト 札幌店',-120,190]]}
 };
 const KEY='coupon-radar-v1';
 let S;
@@ -947,7 +964,22 @@ function hits(brand,cat){
 const R=6371e3,RAD=Math.PI/180;
 let stores=[];
 const status=t=>$('#status').textContent=t;
-function getPos(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('no-geo'));const t=setTimeout(()=>no(new Error('timeout')),9000);try{navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:8000,maximumAge:15000})}catch(e){clearTimeout(t);no(e)}})}
+// 連續取樣幾秒，採用誤差最小的一筆；夠準（≤20m）就提早結束，結束後立刻停止定位
+function getPos(){return new Promise((ok,no)=>{
+ if(!navigator.geolocation)return no(new Error('no-geo'));
+ let best=null,id=null,done=false,t2;
+ const end=e=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);if(id!=null)navigator.geolocation.clearWatch(id);best?ok(best):no(e||new Error('timeout'))};
+ const t1=setTimeout(end,9000);
+ try{
+  id=navigator.geolocation.watchPosition(p=>{
+   if(done)return;
+   if(!best){t2=setTimeout(end,3500)}
+   if(!best||p.coords.accuracy<best.accuracy)best=p.coords;
+   if(best.accuracy<=20)end();
+  },e=>{if(e.code===1||!best)end(e)},{enableHighAccuracy:true,timeout:8000,maximumAge:5000});
+  if(done)navigator.geolocation.clearWatch(id);
+ }catch(e){end(e)}
+})}
 // 公共 Overpass 伺服器可能忙碌或拒絕查詢，依序改用備援伺服器
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 async function overpass(lat,lon){
@@ -965,15 +997,16 @@ async function overpass(lat,lon){
  }
  if(!j)throw last||new Error('overpass');
  return j.elements.map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
-  return{name:e.tags.name,tags:e.tags,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).sort((a,b)=>a.d-b.d);
+  return{name:e.tags.name,tags:e.tags,la,lo,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).sort((a,b)=>a.d-b.d);
 }
 async function locate(){
  const go=$('#go');go.disabled=true;$('#demoBox').hidden=true;status('取得位置中…');
  let pos;
  try{pos=await getPos()}catch(e){go.disabled=false;showDemo('這裡拿不到定位（預覽環境會擋住，或你沒有允許定位）。先選一個示範位置試試：');return}
  status(`已定位（誤差約 ${Math.round(pos.accuracy)}m），查詢附近店鋪…`);
+ stores=[];renderStores();showMap(pos.latitude,pos.longitude,pos.accuracy);
  try{stores=await overpass(pos.latitude,pos.longitude);$('#srcNote').textContent='資料：© OpenStreetMap';finish(pos.accuracy)}
- catch(e){showDemo('已取得位置，但查不到店鋪資料（網路或 OSM 伺服器忙）。先用示範位置：')}
+ catch(e){showDemo('已取得位置，但查不到店鋪資料（網路或 OSM 伺服器忙）。先用示範位置：');status(mapReady?'地圖是你的位置，店鋪暫時查不到':'已定位，店鋪暫時查不到')}
  go.disabled=false;
 }
 function showDemo(msg){
@@ -982,9 +1015,10 @@ function showDemo(msg){
  $('#demoBox').hidden=false;status('使用示範位置');
 }
 function useDemo(k){
- stores=DEMO[k].stores.map(([name,dx,dy])=>({name,tags:{name},d:Math.round(Math.hypot(dx,dy)),sx:dx,sy:dy})).sort((a,b)=>a.d-b.d);
+ const [la0,lo0]=DEMO[k].at;
+ stores=DEMO[k].stores.map(([name,dx,dy])=>({name,tags:{name},la:la0-dy/R/RAD,lo:lo0+dx/R/RAD/Math.cos(la0*RAD),d:Math.round(Math.hypot(dx,dy)),sx:dx,sy:dy})).sort((a,b)=>a.d-b.d);
  document.querySelectorAll('#demoChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.d===k));
- $('#srcNote').textContent='示範位置與距離為示意';finish(20);
+ $('#srcNote').textContent='示範位置與距離為示意';showMap(la0,lo0,20);finish(20);
 }
 function finish(acc){
  stores.forEach(s=>Object.assign(s,match(s.tags)));
@@ -997,7 +1031,76 @@ function finish(acc){
  status(`最近的是「${n.name}」，約 ${n.d}m`);
  if(n.d<=Math.max(40,acc)&&(h.cps.length||h.ws.length||h.lib.length)){try{navigator.vibrate?.([80,60,80])}catch(e){}openSheet(n)}
 }
+/* ---------- 3D 地圖（MapLibre GL JS＋OpenFreeMap） ----------
+   第一次定位才載入；函式庫、圖磚或 WebGL 任一失敗就留在貼紙地圖。 */
+const MAPLIB='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl';
+const MAPSTYLE='https://tiles.openfreemap.org/styles/liberty';
+let map=null,mapReady=false,mapMks=[],mapMe=null,mapAt=null,mapLib=null;
+function loadMapLib(){
+ return mapLib||(mapLib=new Promise((ok,no)=>{
+  const c=document.createElement('link');c.rel='stylesheet';c.href=MAPLIB+'.css';c.crossOrigin='anonymous';c.integrity='sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK';
+  const s=document.createElement('script');s.src=MAPLIB+'.js';s.crossOrigin='anonymous';s.integrity='sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp';
+  s.onload=ok;s.onerror=()=>{c.remove();s.remove();mapLib=null;no(new Error('maplib'))};
+  document.head.append(c,s);
+ }));
+}
+function dropMap(){mapMks=[];mapMe=null;mapReady=false;const m=map;map=null;$('.map').classList.remove('live');try{m?.remove()}catch(e){}}
+// 誤差圈：以公尺為單位畫 48 邊形
+function accRing({la,lo,acc}){
+ const r=Math.min(acc||20,300),p=[];
+ for(let i=0;i<=48;i++){const a=i/24*Math.PI;p.push([lo+r*Math.cos(a)/R/RAD/Math.cos(la*RAD),la+r*Math.sin(a)/R/RAD])}
+ return {type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[p]}};
+}
+async function showMap(la,lo,acc){
+ mapAt={la,lo,acc};
+ try{await loadMapLib()}catch(e){return}
+ if(map){if(mapReady)placeMap();return}
+ let m,tm;
+ try{
+  m=map=new maplibregl.Map({container:'map3d',style:MAPSTYLE,center:[mapAt.lo,mapAt.la],zoom:16.8,pitch:58,bearing:-20,maxPitch:70,attributionControl:false,cooperativeGestures:true,
+   locale:{'CooperativeGesturesHandler.WindowsHelpText':'按住 Ctrl 再滾動可縮放地圖','CooperativeGesturesHandler.MacHelpText':'按住 ⌘ 再滾動可縮放地圖','CooperativeGesturesHandler.MobileHelpText':'用兩指移動、旋轉地圖','NavigationControl.ResetBearing':'轉回正北','NavigationControl.ZoomIn':'放大','NavigationControl.ZoomOut':'縮小'}});
+ }catch(e){dropMap();return}
+ m.addControl(new maplibregl.AttributionControl({compact:true}),'top-left');
+ m.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+ tm=setTimeout(()=>{if(map===m&&!mapReady)dropMap()},15000);
+ m.on('error',e=>console.warn('map',e.error?.message||e));
+ m.on('style.load',()=>{
+  if(map!==m)return;
+  clearTimeout(tm);
+  // 店名由我們的貼紙顯示，隱藏底圖自己的店家圖示
+  for(const l of m.getStyle().layers)if(/^poi_r/.test(l.id))m.setLayoutProperty(l.id,'visibility','none');
+  const b3=m.getLayer('building-3d')?'building-3d':undefined;
+  if(b3){m.setPaintProperty(b3,'fill-extrusion-color','#F1DDD0');m.setPaintProperty(b3,'fill-extrusion-opacity',.78)}
+  m.addSource('acc',{type:'geojson',data:accRing(mapAt)});
+  m.addLayer({id:'acc',type:'fill',source:'acc',paint:{'fill-color':'#3D7BE0','fill-opacity':.16}},b3);
+  m.addLayer({id:'acc-line',type:'line',source:'acc',paint:{'line-color':'#3D7BE0','line-width':2}},b3);
+  mapReady=true;$('.map').classList.add('live');m.resize();placeMap(true);
+ });
+}
+function placeMap(first){
+ const c=[mapAt.lo,mapAt.la];
+ map.getSource('acc')?.setData(accRing(mapAt));
+ if(!mapMe){const d=document.createElement('div');d.className='medot';d.title='我的位置';mapMe=new maplibregl.Marker({element:d}).setLngLat(c).addTo(map)}
+ mapMe.setLngLat(c);
+ if(first)map.jumpTo({center:c});else map.easeTo({center:c,zoom:16.8,pitch:58,duration:900});
+ drawMks();
+}
+// 有券或清單的店優先；最近 3 間與命中的店顯示店名，其餘只放圖示以免擠在一起
+function drawMks(){
+ if(!mapReady)return;
+ mapMks.forEach(m=>m.remove());
+ const hot=s=>{const h=hits(s.brand,s.cat);return !!(h.cps.length||h.ws.length||h.lib.length)};
+ const list=stores.map((s,i)=>({s,i,hit:hot(s)})).filter(x=>x.s.la!=null&&(x.i<8||x.hit)).slice(0,12);
+ mapMks=list.map(({s,i,hit})=>{
+  const c=catOf(s.brand,s.cat),full=hit||i<3,d=document.createElement('div');
+  d.className='mk';
+  d.innerHTML=`<button class="mstk${hit?' hit':''}${full?'':' mini'}" aria-label="${esc(s.name)}，${s.d} 公尺" style="--r:${i%2?2:-2}deg;--c:${CATCOL[c]}">${ico('c-'+c)}${full?esc(s.brand?short(s.brand):s.name):''}</button>`;
+  d.firstChild.onclick=e=>{e.stopPropagation();openSheet(s)};
+  return new maplibregl.Marker({element:d,anchor:'bottom',offset:[0,-8]}).setLngLat([s.lo,s.la]).addTo(map);
+ });
+}
 function renderStores(){
+ drawMks();
  $('#stores').innerHTML=stores.length?stores.map((s,i)=>{const h=hits(s.brand,s.cat),hit=h.cps.length||h.ws.length||h.lib.length,nc=h.cps.length+h.lib.length;
   return `<button class="store rise${hit?' hit':''}" data-i="${i}"><span class="dist">${s.d}<small>m</small></span><span class="tx"><b>${esc(s.name)}</b><span class="stks">${stk(s.brand,s.cat)}${nc?`<span class="tag">${nc} 張券</span>`:''}${h.ws.length?`<span class="tag tw">清單 ${h.ws.length}</span>`:''}</span></span>${ico('i-arrow')}</button>`}).join(''):'<div class="empty">附近沒有店鋪資料。</div>';
  // 地圖貼紙：依相對方位擺放，避開中間按鈕
