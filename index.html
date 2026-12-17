@@ -72,6 +72,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;background:var(--tape-yellow);transform:rotate(-2deg)}
 .tag.tw{background:var(--tape-lilac)}
 .tag.tq{background:var(--tape-pink)}
+.tag.tc{background:#CFE0FA}
 .tag.tn{background:#ECE6E2;color:var(--ink-soft)}
 .librow{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--paper);padding:10px 12px;margin-bottom:8px;border-radius:16px;box-shadow:var(--shadow)}
 .librow .lst{flex:none;width:38px;height:38px;border-radius:12px;background:var(--c);display:grid;place-items:center}
@@ -538,6 +539,9 @@ a.ghost{text-decoration:none;color:inherit}
   <div class="sec" style="margin-top:6px"><h2>店家<em>優惠庫</em></h2><span class="note" id="libNote"></span></div>
   <input id="libQ" type="search" autocomplete="off" placeholder="臨時要進一家店？打店名查券，例：唐吉、bic、伊勢丹">
   <div id="libList" style="margin-top:10px"></div>
+  <div class="sec"><h2>信用卡<em>優惠</em></h2><span class="note" id="cardNote"></span></div>
+  <div class="chips" id="cardChips"></div>
+  <div id="cardList" style="margin-top:10px"></div>
   <div class="sec"><h2>我存的<em>券</em></h2></div>
   <details class="addbox"><summary>＋ 新增優惠券</summary>
    <form class="add tape" id="cpForm" style="--tp:var(--tape-lilac)">
@@ -648,6 +652,8 @@ const BRANDS=[
  {id:'edion',name:'EDION エディオン',cat:'elec',keys:['エディオン','edion','愛電王']},
  {id:'laox',name:'LAOX ラオックス',cat:'elec',keys:['ラオックス','laox']},
  {id:'joshin',name:'Joshin 上新電機',cat:'elec',keys:['ジョーシン','上新電機','joshin']},
+ {id:'tokyotower',name:'東京鐵塔 東京タワー',cat:'other',keys:['東京タワー','tokyo tower','東京鐵塔']},
+ {id:'luup',name:'LUUP 共享電動車',cat:'other',keys:['=luup','luup ','ループ電動']},
  {id:'uniqlo',name:'UNIQLO ユニクロ',cat:'fashion',keys:['ユニクロ','uniqlo','優衣庫']},
  {id:'gu',name:'GU ジーユー',cat:'fashion',keys:['ジーユー','=gu']},
  {id:'abcmart',name:'ABC-MART',cat:'fashion',keys:['abc-mart','abcマート','abc mart']},
@@ -708,7 +714,7 @@ const LIB=[
  {cid:'L-daimaru',brand:'daimaru',st:'check',title:'含稅滿 ¥3,000 打 95 折',how:'待確認：一份整理寫到 2027/08/31，另外兩份寫 2026/08/31 已到期。結帳前出示護照和券；限現金、信用卡、銀聯等，不收 PayPay；食品、特價品、精品不適用。',url:JN,src:'日本失心瘋俱樂部'},
  {cid:'L-seibusogo',brand:'seibusogo',st:'ok',title:'稅前滿 ¥1,000 打 95 折',how:'西武池袋、そごう橫濱、千葉、大宮等店。結帳前出示券和護照。期限一份寫 2026/12/31、一份寫 2027/12/31，這裡用較早的日期。',to:'2026-12-31',url:FJ(29),src:'FUN! JAPAN'},
  {cid:'L-matsuya',brand:'matsuya',st:'ok',title:'用合作台灣卡付款打 95 折',how:'到 3F 外國客服務台出示玉山、台灣樂天、華南、永豐或台北富邦的卡領券，限當天，要用同一張卡付款（富邦 J 卡可以）。',url:JN,src:'日本失心瘋俱樂部'},
- {cid:'L-marui',brand:'marui',st:'check',title:'用 JCB 卡付款打 95 折（可能已結束）',how:'待確認：一份整理還列著，但 Beurlife 寫 JCB、中信、悠遊卡的丸井優惠都已結束。結帳前先問店員「JCBの割引はありますか？」。',url:BU,src:'Beurlife'},
+ {cid:'L-marui',brand:'marui',st:'none',title:'沒找到旅客專屬券（JCB 95 折已下架）',how:'JCB 官方的日本優惠清單（2026-12-17 查）已經沒有丸井，Beurlife 也寫 JCB、中信、悠遊卡的丸井優惠都結束了。可退稅的店仍可辦退稅。',url:'https://www.specialoffers.jcb/zh-tw/campaign/d/east-asia/japan/',src:'JCB 官方'},
  {cid:'L-hankyu',brand:'hankyu',st:'ok',title:'打 95 折',how:'先到服務中心出示護照，再用 App 的券。主要在大阪。',url:LJ('hankyuhanshindepartmentstore'),src:'LIVE JAPAN',region:['大阪']},
  {cid:'L-kintetsu',brand:'kintetsu',st:'ok',title:'含稅滿 ¥2,200 打 95 折',how:'阿倍野 Harukas 等店，只限現金或信用卡；食品、特價品、福袋、餐廳不適用。結帳和退稅櫃台都要出示。',to:'2026-12-31',url:LJ('kintetsudepartmentstore'),src:'LIVE JAPAN',region:['大阪']},
  {cid:'L-aeon',brand:'aeon',st:'ok',title:'打 95 折（沒有門檻）',how:'只限部分 AEON 門市，外國旅客限定，結帳時出示券，不能和其他優惠併用。',to:'2028-03-31',url:JN,src:'日本失心瘋俱樂部'},
@@ -729,6 +735,49 @@ const LIB=[
  ...['daikoku','ainz','osdrug','seiyu','uniqlo','gu','abcmart','muji','daiso','3coins','seria','cando','loft','hands','nitori','pokemon','kiddyland'].map(b=>({cid:'L-'+b,brand:b,st:'none',title:'沒找到旅客專屬券',how:NOCP})),
  ...['lawson','seven','famima'].map(b=>({cid:'L-'+b,brand:b,st:'none',title:'沒有旅客券',how:'超商沒有旅客專屬券，一般也不能退稅。店內的買一送一、第二件折扣看貨架 POP；付款用回饋最高的支付工具。'}))
 ].map(l=>({region:[],from:'',to:'',...l}));
+// 信用卡優惠：2026-12-17 逐頁核對 JCB、Mastercard 官方活動頁。card：jcb＝結帳當場折，mc＝先登錄、事後退現金
+const CARD_CHECKED='2026-12-17';
+const JCBALL='https://www.specialoffers.jcb/zh-tw/campaign/d/east-asia/japan/';
+const MCALL='https://mtr.mastercardservices.com/zn-TW/login';
+const JC=x=>`https://www.specialoffers.jcb/zh-tw/campaign/detail/${x}/`;
+const MC=x=>`https://mtr.mastercardservices.com/zn-TW/offers/${x}`;
+const MCHOW='消費前先到 Mastercard Travel Rewards 登錄卡片並按「啟用優惠」（每張卡分開啟用），以日圓在實體店單筆刷滿，事後退到帳單。每張卡限一次。Beurlife 寫可以再疊加店家的一般折價券（JCB 券不行，因為要刷 JCB）。';
+const CARDLIB=[
+ {cid:'J-matsukiyo',card:'jcb',brand:'matsukiyo',st:'ok',title:'JCB：稅前滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'全額刷 JCB，結帳前出示 JCB 專用券的條碼（可存圖，要清晰）。專櫃化妝品、酒、處方藥等不適用，不能和其他券併用，所以和一般旅客券擇一。折扣和一般旅客券相同。',to:'2027-03-31',url:JC('drugstore/41054'),src:'JCB 官方'},
+ {cid:'J-cocokara',card:'jcb',brand:'cocokara',st:'ok',title:'JCB：稅前滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'全額刷 JCB，結帳前出示 JCB 專用券的條碼（可存圖，要清晰）。專櫃化妝品、酒、處方藥等不適用，不能和其他券併用，所以和一般旅客券擇一。折扣和一般旅客券相同。',to:'2027-03-31',url:JC('drugstore/41054'),src:'JCB 官方'},
+ {cid:'J-sundrug',card:'jcb',brand:'sundrug',st:'ok',title:'JCB：稅前滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'全額刷 JCB，結帳前出示 JCB 專用券的條碼（可存圖，要清晰）。專櫃化妝品、酒、處方藥等不適用，不能和其他券併用，所以和一般旅客券擇一。指定門市，要符合退稅條件並辦理退稅。',to:'2027-09-30',url:JC('drugstore/41054'),src:'JCB 官方'},
+ {cid:'J-tsuruha',card:'jcb',brand:'tsuruha',st:'ok',title:'JCB：含稅滿 ¥10,000 折 3%、¥30,000 折 5%、¥50,000 折 7%',how:'全額刷 JCB，結帳前出示 JCB 專用券的條碼（可存圖，要清晰）。專櫃化妝品、酒、處方藥等不適用，不能和其他券併用，所以和一般旅客券擇一。一般旅客券 2026/12/31 到期後，這張還能用。',to:'2027-09-30',url:JC('drugstore/41054'),src:'JCB 官方'},
+ {cid:'J-satudora',card:'jcb',brand:'satudora',st:'ok',title:'JCB：滿 ¥5,000 折 5%、滿 ¥38,888 折 7%',how:'全額刷 JCB，結帳前出示 JCB 專用券的條碼（可存圖，要清晰）。專櫃化妝品、酒、處方藥等不適用，不能和其他券併用，所以和一般旅客券擇一。要符合退稅條件並辦理退稅，帶護照。',to:'2027-09-30',url:JC('satudora/89680'),src:'JCB 官方'},
+ {cid:'J-donki',card:'jcb',brand:'donki',st:'ok',live:true,title:'JCB：稅前滿 ¥10,000 折 5%、滿 ¥30,000 折 7%',how:'付款前開網路出示券頁的即時畫面（截圖無效），用 JCB 付款，每筆限一次。不能和 majica 或其他券併用；酒、菸、POSA 卡、單件稅前 ¥100,000 以上的商品不適用。',to:'2027-05-31',url:JC('donquijote7off/96160'),src:'JCB 官方'},
+ {cid:'J-takeya',card:'jcb',brand:'takeya',st:'ok',title:'JCB：滿 ¥5,000 折 10%（最多折 ¥10,000）',how:'用 JCB 付款，付款時確認有折到。比一般旅客券（5～7%）划算，不能併用。菸、金銀錠等不適用。',to:'2027-04-30',url:JC('takeya/15513'),src:'JCB 官方'},
+ {cid:'J-bic',card:'jcb',brand:'bic',st:'ok',title:'JCB：電器、相機、手錶、玩具 7%／藥品、化妝品、日用品 5%',how:'限可退稅的旅客，出示券並刷 JCB。Air BicCamera、Kojima 也能用。折扣和一般旅客券差不多，擇一使用。',to:'2027-04-30',url:JC('biccamera_tsunenyutai/95636'),src:'JCB 官方'},
+ {cid:'J-edion',card:'jcb',brand:'edion',st:'ok',title:'JCB：出示護照打 95 折',how:'不用券，結帳時出示護照並刷 JCB，付款前確認有折到。不能併用；買家電用一般旅客券（7%）比較划算。',to:'2027-03-31',url:JC('edion_tsunenyutai/95743'),src:'JCB 官方'},
+ {cid:'J-joshin',card:'jcb',brand:'joshin',st:'ok',title:'JCB：出示護照打 95 折',how:'不用券，結帳時出示護照並刷 JCB，付款前確認有折到。不能併用；能用一般旅客券（8%，限指定門市）的話，那張比較划算。',to:'2027-03-31',url:JC('joshin_tsunenyutai/95736'),src:'JCB 官方'},
+ {cid:'J-yamada',card:'jcb',brand:'yamada',st:'ok',title:'JCB：出示券打 95 折',how:'出示 JCB 券並刷 JCB，部分門市不參加。不能併用；一般旅客券最高 7%，先比較再用。',to:'2027-03-31',url:JC('yamadadenki_tsunenyutai/95870'),src:'JCB 官方'},
+ {cid:'J-daimaru',card:'jcb',brand:'daimaru',st:'ok',title:'JCB：單筆含稅滿 ¥3,000 打 95 折＋退稅滿額送 ¥2,000 美食券',how:'10 家門市，結帳出示券和護照，要刷 JCB 實體卡。一次辦含稅 ¥100,000 以上的退稅，再送 ¥2,000 美食券。國際精品、手錶、食品、特價品不適用。',to:'2027-08-31',url:JC('daimaru_matsuzakaya/88819'),src:'JCB 官方'},
+ {cid:'J-matsuya',card:'jcb',brand:'matsuya',st:'ok',title:'JCB：打 95 折',how:'松屋銀座。出示活動頁的條碼券並刷 JCB。特價品、食品（葡萄酒、洋酒除外）、餐廳、玩具、LV 等部分品牌不適用。',to:'2027-03-31',url:JC('matsuya/84149'),src:'JCB 官方'},
+ {cid:'J-kintetsu',card:'jcb',brand:'kintetsu',st:'ok',region:['大阪'],title:'JCB：最高 7% OFF（白金卡以上最高 10%）',how:'先帶 JCB 卡和護照到阿倍野 Harukas 本店翼館 3.5 樓免稅櫃台領 VIP 卡，付款時出示並刷 JCB。稅前最低 ¥2,000，上本町、奈良、和歌山等店也能用。白金、晶緻、極緻等卡可領白金 VIP 卡，最高 10%。',to:'2026-12-31',url:JC('kintetsu/56845'),src:'JCB 官方'},
+ {cid:'J-anaduty',card:'jcb',brand:'anaduty',st:'ok',title:'JCB：免稅價再打 95 折',how:'成田機場第 1 航廈南翼的 ANA DUTY FREE。結帳前出示券並全額刷 JCB，每次出境限用一次。和一般旅客券折扣相同，不能併用。',to:'2027-03-31',url:JC('dutyfree/15509'),src:'JCB 官方'},
+ {cid:'J-aeon',card:'jcb',brand:'aeon',st:'ok',title:'JCB：AEON MALL 滿 ¥5,000 折 ¥500 或送小禮',how:'只限 AEON MALL 裡的專門店，AEON 超市不能用。付款前到館內活動櫃台出示 JCB 卡和券；稅前滿 ¥5,000，收據不能合併，部分店不參加。',to:'2027-03-31',url:JC('aeon_mall/15507'),src:'JCB 官方'},
+ {cid:'J-tokyotower',card:'jcb',brand:'tokyotower',st:'ok',title:'JCB：主甲板門票 7 折、官方商店 9 折',how:'現場售票處或商店出示活動頁並刷 JCB。門票折扣每張卡最多 5 人，不能併用其他優惠。',to:'2027-04-30',url:JC('tokyotower/62750'),src:'JCB 官方'},
+ {cid:'J-luup',card:'jcb',brand:'luup',st:'ok',title:'JCB：首次 60 分鐘免費，之後 10 次打 9 折',how:'限台灣發行的 JCB、沒用過 LUUP 的人。第一次騎之前就要在 App 輸入兩組碼：JCB_TWN24（首次免費）和 JCB_TWN10（之後 9 折，登錄後 30 天內有效）。',to:'2027-03-31',url:JC('luup/77169'),src:'JCB 官方'},
+ {cid:'M-matsukiyo',card:'mc',brand:'matsukiyo',st:'ok',title:'Mastercard：單筆滿 ¥20,000 回饋 ¥2,000',how:MCHOW+'Outlet 內等少數門市不適用。',to:'2026-12-31',url:MC('5f2a4b52-6f26-4a57-8b54-17c829d57b91'),src:'Mastercard 官方'},
+ {cid:'M-cocokara',card:'mc',brand:'cocokara',st:'ok',title:'Mastercard：單筆滿 ¥20,000 回饋 ¥2,000',how:MCHOW+'福岡 PARCO、AEON MALL 福岡店不適用。',to:'2026-12-31',url:MC('90dcf83f-ea63-45eb-b401-04d16b0d43d2'),src:'Mastercard 官方'},
+ {cid:'M-donki',card:'mc',brand:'donki',st:'ok',title:'Mastercard：單筆滿 ¥10,000 回饋 ¥1,000',how:MCHOW+'要刷實體卡：經數位錢包或支付平台付款不回饋。限指定門市（新宿、上野、道頓堀等，名單看活動頁）。',to:'2026-12-31',url:MC('742bef90-b15f-4a3f-810c-b8797028c1d5'),src:'Mastercard 官方'},
+ {cid:'M-bic',card:'mc',brand:'bic',st:'ok',title:'Mastercard：單筆滿 ¥30,000 回饋 ¥2,000',how:MCHOW+'Kojima、Sofmap 是否適用以活動頁為準。',to:'2026-12-31',url:MC('ce3b8afd-a90a-4aab-bd60-ebbcca44cd61'),src:'Mastercard 官方'},
+ {cid:'M-edion',card:'mc',brand:'edion',st:'ok',title:'Mastercard：單筆滿 ¥50,000 回饋 ¥1,500',how:MCHOW+'要刷實體卡：經數位錢包或支付平台付款不回饋。限指定門市（心齋橋、難波、道頓堀、AKIBA 等）。',to:'2026-12-31',url:MC('4d35d317-8745-4229-8c1f-041a5a983684'),src:'Mastercard 官方'},
+ {cid:'M-laox',card:'mc',brand:'laox',st:'ok',title:'Mastercard：單筆滿 ¥35,000 回饋 ¥1,750',how:MCHOW+'',to:'2026-12-31',url:MC('66178d7f-b6da-41fa-a428-702afeafdaba'),src:'Mastercard 官方'},
+ {cid:'M-daimaru',card:'mc',brand:'daimaru',st:'ok',title:'Mastercard：單筆滿 ¥50,000 回饋 ¥3,000',how:MCHOW+'大丸福岡天神店是另一個活動：滿 ¥30,000 回饋 ¥3,000。須磨、蘆屋、高知、高槻店不適用。',to:'2026-12-31',url:MC('964ea199-9d99-4d83-8fdf-7d4da1533411'),src:'Mastercard 官方'},
+ {cid:'M-seibusogo',card:'mc',brand:'seibusogo',st:'ok',title:'Mastercard：單筆滿 ¥30,000 回饋 ¥3,000',how:MCHOW+'要刷實體卡：經數位錢包或支付平台付款不回饋。限西武池袋、澀谷和 Sogo 橫濱、千葉、廣島、大宮。Chanel、Celine 不適用。',to:'2026-12-31',url:MC('e300bce5-c7ce-4b02-bbb1-3d4a4426a174'),src:'Mastercard 官方'},
+ {cid:'M-hankyu',card:'mc',brand:'hankyu',st:'ok',title:'Mastercard：單筆滿 ¥30,000 回饋 ¥2,000',how:MCHOW+'限阪急梅田本店、阪急男士大阪／東京、博多阪急、神戶阪急。美食街和食品不適用。',to:'2026-12-31',url:MC('566d30dd-c9a9-4953-84a3-9dc2bdbb65fa'),src:'Mastercard 官方'},
+ {cid:'M-imhd',card:'mc',brand:'imhd',st:'ok',title:'Mastercard：單筆滿 ¥80,000 回饋 ¥8,000',how:MCHOW+'',to:'2026-12-31',url:MC('37447ccb-31e8-4a44-8b1b-a52c2ea38bf6'),src:'Mastercard 官方'},
+ {cid:'M-mitsui',card:'mc',brand:'mitsui',st:'ok',title:'Mastercard：三井 Outlet 單筆滿 ¥80,000 回饋 ¥2,000',how:MCHOW+'只限三井 Outlet，LaLaport 不算。官方頁核對過的是幕張店；長島、札幌北廣島、大阪門真、木更津店來自 Beurlife 整理，每館要分別啟用。',to:'2026-12-31',url:MC('761d7063-9275-4d4a-b70d-928c4cd9052a'),src:'Mastercard 官方'},
+ {cid:'M-lotteduty',card:'mc',brand:'lotteduty',st:'ok',title:'Mastercard：單筆滿 ¥100,000 回饋 ¥2,500',how:MCHOW+'',to:'2026-12-31',url:MC('c54a2eb0-1c87-4f23-a91a-d36594ab9476'),src:'Mastercard 官方'},
+ {cid:'M-seven',card:'mc',brand:'seven',st:'check',title:'Mastercard：單筆滿 ¥1,500 回饋 ¥150',how:'待確認：官方頁打不開，內容來自寶可孟的整理（2026/7/1～12/31）。先到 Mastercard 活動頁確認並啟用再刷。',to:'2026-12-31',url:MCALL,src:'寶可孟'}
+].map(l=>({region:[],from:'',to:'',...l}));
+LIB.push(...CARDLIB);
+const isMc=id=>String(id||'').startsWith('M-');
+const checkedOn=l=>l.card?CARD_CHECKED:LIB_CHECKED;
 const TAXNOTE='2026/11/1 起日本改成「先付後退」：結帳先付含稅價，同店同日稅前滿 ¥5,000 才能退。出境時給海關確認（購買後 90 天內），再於 180 天內到 J-TaxRefund 登錄退款方式（信用卡、支付寶、微信，或機場領現金要手續費）。券上寫的「免稅 10%」現在是事後退回，券的折扣則是當場折。';
 const GENERIC_TIP='優惠庫沒有這家店。大一點的店結帳前可以問：「クーポンや免税はありますか？」（有優惠券或可以退稅嗎？），也看看收銀台旁有沒有外國旅客海報。';
 // 示範地點：[店名, 往東公尺, 往下（南）公尺]
@@ -1130,16 +1179,18 @@ function cpCard(c,inSheet,why,tripId){
   <div class="acts"><button class="ghost" data-show="${c.id}">出示</button><button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${tripId?`<button class="ghost" data-rmtrip="${c.id}">移出這趟</button>`:`<button class="ghost" data-delc="${c.id}">刪除</button>`}${museActs}</div></div>${stamp}</div></div>`;
  return `<div class="tkw rise"><div class="tkv${c.used?' used':''}">${stk(b,cat)}<h3>${esc(c.title)}</h3><div class="meta">${meta}</div>${museTag}${why?`<span class="why">${esc(why)}</span>`:''}
   ${c.code||c.img?`<div class="perf"></div><div class="bot">${c.code?`<div class="qr" data-qr="${esc(c.code)}"></div><div class="code">${esc(c.code)}</div>`:''}${c.img?`<img class="shot" src="${esc(c.img)}" alt="優惠券截圖">`:''}</div>`:''}
-  <div class="acts">${c.catId?`<button class="ghost" data-staff="c:${c.id}">給店員看</button>`:''}<button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${museActs}${c.catId&&!(c.live||LIB.find(x=>x.cid===c.catId)?.live)?`<label class="ghost">${c.img?'換截圖':'加上券的截圖'}<input type="file" accept="image/*" data-cpimg="${c.id}" hidden></label>`:''}</div>${stamp}</div></div>`;
+  <div class="acts">${c.catId&&!isMc(c.catId)?`<button class="ghost" data-staff="c:${c.id}">給店員看</button>`:''}<button class="ghost" data-use="${c.id}">${c.used?'改回未使用':'標記已使用'}</button>${museActs}${c.catId&&!isMc(c.catId)&&!(c.live||LIB.find(x=>x.cid===c.catId)?.live)?`<label class="ghost">${c.img?'換截圖':'加上券的截圖'}<input type="file" accept="image/*" data-cpimg="${c.id}" hidden></label>`:''}</div>${stamp}</div></div>`;
 }
 /* 優惠庫的券：不用先存，到店就會出現 */
 const LIBST={ok:['tag','有券'],check:['tag tq','待確認'],none:['tag tn','沒有券']};
+const CARDNM={jcb:'JCB 卡',mc:'Mastercard'};
 function libCard(l){
  const b=brandOf(l.brand),cat=catOf(b,'other'),u=safeUrl(l.url),[tc,tt]=LIBST[l.st];
- const head=`${stk(b,cat)}<h3>${esc(l.title)}</h3><div class="meta">${l.to?`到期 ${esc(l.to)}`:'券上沒寫期限'}・${esc(l.src||'')} 查證於 ${LIB_CHECKED}</div>`;
- return `<div class="tkw rise"><div class="tkv lib">${u?`<a class="tklink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${head}<span class="go">點這張券 → 官方券頁 ↗</span></a>`:head}
-  <div class="stks"><span class="${tc}">${tt}</span>${l.live?'<span class="tag tw">要開網路出示即時條碼</span>':''}</div><p class="how">${esc(l.how)}</p>
-  <div class="acts">${u?`<a class="btn-lil" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打開官方券頁</a>`:''}<button class="ghost" data-staff="l:${l.cid}">給店員看</button><button class="ghost" data-libsave="${l.cid}">存進我的券</button>${l.live?'':`<label class="ghost">加上券的截圖<input type="file" accept="image/*" data-libimg="${l.cid}" hidden></label>`}</div></div></div>`;
+ const head=`${stk(b,cat)}<h3>${esc(l.title)}</h3><div class="meta">${l.to?`到期 ${esc(l.to)}`:'券上沒寫期限'}・${esc(l.src||'')} 查證於 ${checkedOn(l)}</div>`;
+ const mc=l.card==='mc';
+ return `<div class="tkw rise"><div class="tkv lib">${u?`<a class="tklink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${head}<span class="go">${mc?'先登錄再刷 → 活動頁 ↗':'點這張券 → 官方券頁 ↗'}</span></a>`:head}
+  <div class="stks"><span class="${tc}">${mc&&l.st==='ok'?'事後退現金':tt}</span>${l.card?`<span class="tag tc">限 ${CARDNM[l.card]}</span>`:''}${l.live?'<span class="tag tw">要開網路出示即時條碼</span>':''}</div><p class="how">${esc(l.how)}</p>
+  <div class="acts">${u?`<a class="btn-lil" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${mc?'去登錄活動':'打開官方券頁'}</a>`:''}${mc?'':`<button class="ghost" data-staff="l:${l.cid}">給店員看</button>`}<button class="ghost" data-libsave="${l.cid}">存進我的券</button>${l.live||mc?'':`<label class="ghost">加上券的截圖<input type="file" accept="image/*" data-libimg="${l.cid}" hidden></label>`}</div></div></div>`;
 }
 /* 給店員看：大字日文＋券名＋自己存的截圖，店員看得懂要用哪張券 */
 // 店名取日文假名的部分（ドン・キホーテ、ビックカメラ）；沒有假名就用漢字（高島屋、伊勢丹・三越）
@@ -1148,14 +1199,14 @@ function showStaff(k){
  const[kind,id]=k.split(':');let c,l;
  if(kind==='c'){c=S.coupons.find(x=>x.id===id);if(!c)return;l=LIB.find(x=>x.cid===c.catId)}else{l=LIB.find(x=>x.cid===id);c=l&&S.coupons.find(x=>x.catId===l.cid)}
  const o=c||l;if(!o)return;
- const b=brandOf(o.brand),u=safeUrl(o.url),live=!!(l?l.live:c.live),src=(l&&l.src)||c?.src||'',img=c?.img||'';
+ const b=brandOf(o.brand),u=safeUrl(o.url),live=!!(l?l.live:c.live),src=(l&&l.src)||c?.src||'',img=c?.img||'',jcb=l?.card==='jcb';
  $('#staff').innerHTML=`<button class="xbtn sx" id="staffX" aria-label="關閉">✕</button>
   <p class="kick">給店員看・すみません</p>
-  <p class="jp">${esc(jpName(b))}の<br>訪日外国人向け<br>クーポンを使いたいです。</p>
-  <p class="jp2">${src?esc(src)+' のクーポンです。':''}パスポートを持っています。${live?'<br>この画面のバーコードを読み取ってください。':''}</p>
+  <p class="jp">${esc(jpName(b))}の<br>${jcb?'JCBカード優待を<br>利用したいです。':'訪日外国人向け<br>クーポンを使いたいです。'}</p>
+  <p class="jp2">${jcb?'海外発行のJCBカードで支払います。':src?esc(src)+' のクーポンです。':''}パスポートを持っています。${live?'<br>この画面のバーコードを読み取ってください。':''}</p>
   <div class="scard">${stk(b,catOf(b,'other'))}<h3>${esc(o.title)}</h3>${img?`<img class="shot" src="${esc(img)}" alt="券的截圖">`:`<p class="meta">${live?'這張券不收截圖：按下面的按鈕打開官方券頁，讓店員掃即時條碼。':'還沒有截圖。打開官方券頁後截圖，再回來按「加上券的截圖」，下次沒網路也能出示。'}</p>`}</div>
   ${u?`<a class="btn-pri" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="width:100%">打開官方券頁 ↗</a>`:''}
-  <p class="meta" style="margin-top:12px">中文：我想用這家店給外國旅客的優惠券，我有帶護照。</p>`;
+  <p class="meta" style="margin-top:12px">中文：${jcb?'我想用這家店的 JCB 卡優惠，會用海外發行的 JCB 卡付款，我有帶護照。':'我想用這家店給外國旅客的優惠券，我有帶護照。'}</p>`;
  $('#staff').hidden=false;$('#staff').scrollTop=0;
 }
 function noCoupon(b){
@@ -1206,12 +1257,24 @@ function renderLib(){
   :`<div class="nocp"><p>優惠庫找不到「${esc($('#libQ').value.trim())}」。${esc(GENERIC_TIP.replace('優惠庫沒有這家店。',''))}</p></div>`;
  $('#libNote').textContent=`查證於 ${LIB_CHECKED}`;
 }
+let cardF='jcb';
+function renderCards(){
+ const now=today(),of=k=>CARDLIB.filter(l=>l.card===k&&l.to>=now),L=of(cardF),all=cardF==='jcb'?JCBALL:MCALL;
+ $('#cardNote').textContent=`查證於 ${CARD_CHECKED}`;
+ $('#cardChips').innerHTML=['jcb','mc'].map(k=>`<button class="chip${k===cardF?' on':''}" data-cardf="${k}" aria-pressed="${k===cardF}">${CARDNM[k]}（${of(k).length}）</button>`).join('');
+ const tip=cardF==='jcb'?'結帳前出示券或護照，刷日本以外發行的 JCB 卡，當場折扣。多數不能和其他券併用，選折比較多的那張。'
+  :'先登錄並啟用，刷滿後退現金，整理文章說可以和店家的一般折價券一起用。不是每張 Mastercard 都能參加，登錄時輸入卡號就知道。活動每季更新。';
+ const none=cardF==='jcb'?'目前收錄的 JCB 優惠都到期了，到官方頁看最新活動。':'這一季已經結束，到官方頁看新一季的店家和門檻。';
+ $('#cardList').innerHTML=`<div class="nocp"><p>${tip}</p><a class="ghost" href="${all}" target="_blank" rel="noopener noreferrer">${cardF==='jcb'?'JCB 日本優惠總表':'登錄 Travel Rewards'}</a></div>`
+  +(L.length?`<details class="liball" ${cardOpen?'open':''}><summary>看有優惠的店（${L.length} 家）</summary><div style="margin-top:10px">${L.map(l=>{const b=brandOf(l.brand),c=catOf(b);return `<button class="librow" data-libb="${esc(b.id)}"><span class="lst" style="--c:${CATCOL[c]}">${ico('c-'+c)}</span><span class="tx"><b>${esc(b.name)}</b><small>${esc(l.title.replace(/^[^：]+：/,''))}</small></span><span class="tag${l.st==='check'?' tq':' tc'}">${l.st==='check'?'待確認':'～'+l.to.slice(2).replace(/-/g,'/')}</span></button>`}).join('')}</div></details>`:`<div class="empty">${none}</div>`);
+}
+let cardOpen=false;
 function renderW(){
  const L=[...S.wishes].sort((a,b)=>a.done-b.done);
  $('#wList').innerHTML=L.length?L.map(wRow).join(''):'<div class="empty">清單是空的。</div>';
  $('#wCount').textContent=`${S.wishes.filter(w=>!w.done).length} 項未買`;
 }
-function all(quiet){save(quiet===true);renderHome();renderCp();renderLib();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
+function all(quiet){save(quiet===true);renderHome();renderCp();renderLib();renderCards();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
 
 let undo=null,tt;
 function toast(msg,fn){$('#toastMsg').textContent=msg;undo=fn||null;$('#toastUndo').style.display=fn?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
@@ -1939,8 +2002,10 @@ $('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wTe
 $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
 
 autoTools();save();
-fillSelects();renderHome();renderCp();renderLib();renderW();renderLedger();
+fillSelects();renderHome();renderCp();renderLib();renderCards();renderW();renderLedger();
 $('#libQ').addEventListener('input',renderLib);
+$('#cardChips').onclick=e=>{const b=e.target.closest('[data-cardf]');if(b){cardF=b.dataset.cardf;cardOpen=true;renderCards()}};
+$('#cardList').addEventListener('toggle',e=>{if(e.target.matches('details'))cardOpen=e.target.open},true);
 if(!S.onb)showOnb();
 $('#syState').textContent=syLabel();syChip();
 // 設定連結：?sb=專案ID&k=publishable key → 自動帶入，朋友只要輸入 Email 和密碼
