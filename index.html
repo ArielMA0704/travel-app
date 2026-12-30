@@ -540,6 +540,7 @@ a.ghost{text-decoration:none;color:inherit}
  <section class="tab" id="t-cp"><div class="wrap">
   <header class="top"><p class="kick" id="cpCount"></p><h1>我的<em>優惠券</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
   <div class="sec" style="margin-top:6px"><h2>店家<em>優惠庫</em></h2><span class="note" id="libNote"></span></div>
+  <div class="chips" id="libCtry" style="margin-bottom:10px"></div>
   <input id="libQ" type="search" autocomplete="off" placeholder="臨時要進一家店？打店名查券，例：唐吉、bic、伊勢丹">
   <div id="libList" style="margin-top:10px"></div>
   <div class="sec"><h2>信用卡<em>優惠</em></h2><span class="note" id="cardNote"></span></div>
@@ -549,7 +550,7 @@ a.ghost{text-decoration:none;color:inherit}
   <details class="addbox"><summary>＋ 新增優惠券</summary>
    <form class="add tape" id="cpForm" style="--tp:var(--tape-lilac)">
     <label>品牌<select id="cpBrand" required></select></label>
-    <div class="row2" id="cpNewWrap" hidden><label>店名<input id="cpNewName" placeholder="例：一蘭 新宿店"></label><label>類型<select id="cpNewCat"></select></label></div>
+    <div class="row2" id="cpNewWrap" hidden><label>店名<input id="cpNewName" placeholder="例：一蘭 新宿店"></label><label>類型<select id="cpNewCat"></select></label><label>國家<select id="cpNewCtry"><option value="JP">日本</option><option value="KR">韓國</option></select></label></div>
     <label>優惠內容<input id="cpTitle" required placeholder="例：滿 ¥5,000 折 ¥500"></label>
     <div class="row2">
      <label>券號／條碼內容<input id="cpCode" placeholder="可留空"></label>
@@ -614,6 +615,12 @@ const CATCOL={drug:'#F6C9C4',disc:'#F7E3A1',elec:'#CFE0FA',life:'#D7E6CC',cvs:'#
 const CATKEYS={drug:['藥妝','藥局','ドラッグ','drugstore','保養品','化妝品'],disc:['百貨','激安','伴手禮','零食'],elec:['電器','家電','相機','3c','電子'],life:['雜貨','文具','生活用品','百元'],cvs:['超商','便利商店','コンビニ'],fashion:['衣服','服飾','買衣','outlet']};
 const OSMCAT={chemist:'drug',pharmacy:'drug',cosmetics:'drug',convenience:'cvs',electronics:'elec',variety_store:'disc',department_store:'disc',discount:'disc',clothes:'fashion',shoes:'fashion',houseware:'life',stationery:'life',gift:'life',restaurant:'food',cafe:'food',fast_food:'food'};
 const CITIES=['東京','大阪','京都','北海道','福岡','沖繩','名古屋','其他'];
+// 國家：舊資料的旅行、品牌、支付規則沒有標國家，一律當作日本，行為和以前完全一樣
+const CTRY={JP:{n:'日本',cities:CITIES,sym:'¥',cur:'日圓',code:'JPY',rate:0.21,stamp:'JAPAN'},
+ KR:{n:'韓國',cities:['首爾','釜山','濟州','仁川','大邱','江陵','其他'],sym:'₩',cur:'韓元',code:'KRW',rate:0.022,stamp:'KOREA'}};
+const ctryOf=t=>t&&t.country==='KR'?'KR':'JP';
+const bCtry=b=>b&&b.ctry==='KR'?'KR':'JP';
+let CC='JP'; // 目前畫面的幣別，記帳相關畫面渲染前依旅行設定
 const ART={東京:'tokyo',大阪:'osaka',京都:'kyoto',北海道:'hokkaido',福岡:'fukuoka',沖繩:'okinawa',名古屋:'osaka',其他:'plane'};
 // 品牌比對關鍵字：一般字串＝名稱包含；「=」開頭＝某個欄位完全相同；「^」開頭＝某個欄位以此開頭（避免 ライオン 誤中 イオン 這類情況）
 const BRANDS=[
@@ -680,7 +687,82 @@ const BRANDS=[
  {id:'anaduty',name:'ANA DUTY FREE',cat:'disc',keys:['ana duty free','ana duty','ANA免税']},
  {id:'lawson',name:'LAWSON ローソン',cat:'cvs',keys:['ローソン','lawson','羅森']},
  {id:'seven',name:'7-Eleven セブン-イレブン',cat:'cvs',keys:['セブン-イレブン','セブンイレブン','7-eleven','seven-eleven','7-11','711']},
- {id:'famima',name:'FamilyMart ファミリーマート',cat:'cvs',keys:['ファミリーマート','familymart','全家']}
+ {id:'famima',name:'FamilyMart ファミリーマート',cat:'cvs',keys:['ファミリーマート','familymart','全家']},
+ // 韓國（ctry:'KR'）。同一個字開頭的品牌，較長的要排前面（이마트24 在 이마트 前）
+ {id:'kr-oliveyoung',ctry:'KR',name:'Olive Young 올리브영',cat:'drug',keys:['올리브영','olive young','oliveyoung']},
+ {id:'kr-chicor',ctry:'KR',name:'CHICOR 시코르',cat:'drug',keys:['시코르','chicor']},
+ {id:'kr-lottedf',ctry:'KR',name:'樂天免稅店 롯데면세점',cat:'disc',keys:['롯데면세점','lotte duty free','樂天免稅']},
+ {id:'kr-shilladf',ctry:'KR',name:'新羅免稅店 신라면세점',cat:'disc',keys:['신라면세점','shilla duty free','新羅免稅']},
+ {id:'kr-ssgdf',ctry:'KR',name:'新世界免稅店 신세계면세점',cat:'disc',keys:['신세계면세점','shinsegae duty free','新世界免稅']},
+ {id:'kr-hyundaidf',ctry:'KR',name:'現代免稅店 현대면세점',cat:'disc',keys:['현대백화점면세점','현대면세점','hyundai duty free','現代免稅']},
+ {id:'kr-lottedept',ctry:'KR',name:'樂天百貨 롯데백화점',cat:'disc',keys:['롯데백화점','lotte department store','樂天百貨']},
+ {id:'kr-ssgdept',ctry:'KR',name:'新世界百貨 신세계백화점',cat:'disc',keys:['신세계백화점','shinsegae department store','新世界百貨']},
+ {id:'kr-hyundai',ctry:'KR',name:'現代百貨 현대백화점',cat:'disc',keys:['현대백화점','더현대','the hyundai','hyundai department store','現代百貨']},
+ {id:'kr-lotteworldmall',ctry:'KR',name:'樂天世界購物城 롯데월드몰',cat:'disc',keys:['롯데월드몰','lotte world mall','樂天世界購物城']},
+ {id:'kr-lotteworld',ctry:'KR',name:'樂天世界 롯데월드',cat:'other',keys:['롯데월드','lotte world','樂天世界']},
+ {id:'kr-starfield',ctry:'KR',name:'Starfield 스타필드',cat:'disc',keys:['스타필드','starfield']},
+ {id:'kr-emart24',ctry:'KR',name:'emart24 이마트24',cat:'cvs',keys:['이마트24','emart24']},
+ {id:'kr-emart',ctry:'KR',name:'易買得 이마트',cat:'disc',keys:['이마트','e-mart','emart','易買得']},
+ {id:'kr-lottemart',ctry:'KR',name:'樂天超市 롯데마트',cat:'disc',keys:['롯데마트','lotte mart','樂天瑪特']},
+ {id:'kr-homeplus',ctry:'KR',name:'Homeplus 홈플러스',cat:'disc',keys:['홈플러스','homeplus']},
+ {id:'kr-gs25',ctry:'KR',name:'GS25',cat:'cvs',keys:['gs25','지에스25']},
+ {id:'kr-cu',ctry:'KR',name:'CU 씨유',cat:'cvs',keys:['씨유','=cu','^cu ']},
+ {id:'kr-seven',ctry:'KR',name:'7-Eleven 세븐일레븐',cat:'cvs',keys:['세븐일레븐','7-eleven','seven eleven']},
+ {id:'kr-himart',ctry:'KR',name:'Hi-Mart 하이마트',cat:'elec',keys:['하이마트','hi-mart','himart']},
+ {id:'kr-electromart',ctry:'KR',name:'Electro Mart 일렉트로마트',cat:'elec',keys:['일렉트로마트','electro mart','electromart']},
+ {id:'kr-musinsa',ctry:'KR',name:'MUSINSA 무신사',cat:'fashion',keys:['무신사','musinsa']},
+ {id:'kr-abcmart',ctry:'KR',name:'ABC-MART 에이비씨마트',cat:'fashion',keys:['abc마트','에이비씨마트','abc-mart','abc mart']},
+ {id:'kr-spao',ctry:'KR',name:'SPAO 스파오',cat:'fashion',keys:['스파오','spao']},
+ {id:'kr-topten',ctry:'KR',name:'TOPTEN 탑텐',cat:'fashion',keys:['탑텐','topten']},
+ {id:'kr-8seconds',ctry:'KR',name:'8seconds 에잇세컨즈',cat:'fashion',keys:['에잇세컨즈','8seconds']},
+ {id:'kr-gentlemonster',ctry:'KR',name:'GENTLE MONSTER 젠틀몬스터',cat:'fashion',keys:['젠틀몬스터','gentle monster']},
+ {id:'kr-daiso',ctry:'KR',name:'Daiso 다이소',cat:'life',keys:['다이소','daiso']},
+ {id:'kr-artbox',ctry:'KR',name:'ARTBOX 아트박스',cat:'life',keys:['아트박스','artbox']},
+ {id:'kr-kakao',ctry:'KR',name:'Kakao Friends 카카오프렌즈',cat:'life',keys:['카카오프렌즈','kakao friends']},
+ {id:'kr-linefriends',ctry:'KR',name:'LINE FRIENDS 라인프렌즈',cat:'life',keys:['라인프렌즈','line friends']},
+ {id:'kr-hyundaioutlet',ctry:'KR',name:'現代 Outlets 현대아울렛',cat:'disc',keys:['현대프리미엄아울렛','현대시티아울렛','현대아울렛','커넥트현대','커넥트 현대','hyundai premium outlet','hyundai city outlet','hyundai outlet','connect hyundai']},
+ {id:'kr-gbdf',ctry:'KR',name:'景福宮免稅店 경복궁면세점',cat:'disc',keys:['경복궁면세점','gyeongbokgung duty free','景福宮免稅']},
+ {id:'kr-koreamart',ctry:'KR',name:'KOREA MART 코리아마트',cat:'disc',keys:['코리아마트','korea mart']},
+ {id:'kr-harmony',ctry:'KR',name:'HARMONY SUPERMARKET 하모니마트',cat:'disc',keys:['하모니마트','하모니 마트','harmony supermarket','harmony mart']},
+ {id:'kr-allmask',ctry:'KR',name:'ALL MASK STORY 올마스크스토리',cat:'drug',keys:['올마스크','all mask story']},
+ {id:'kr-espoir',ctry:'KR',name:'ESPOIR 에스쁘아',cat:'drug',keys:['에스쁘아','espoir']},
+ {id:'kr-lanueva',ctry:'KR',name:'LA NUEVA 라누에바',cat:'drug',keys:['라누에바','la nueva']},
+ {id:'kr-nyunyu',ctry:'KR',name:'NYUNYU 뉴뉴',cat:'fashion',keys:['뉴뉴','nyunyu']},
+ {id:'kr-mplayground',ctry:'KR',name:'MPLAYGROUND 엠플레이그라운드',cat:'fashion',keys:['엠플레이그라운드','mplayground']},
+ {id:'kr-tommy',ctry:'KR',name:'TOMMY HILFIGER 타미힐피거',cat:'fashion',keys:['타미힐피거','tommy hilfiger']},
+ {id:'kr-tomgreyhound',ctry:'KR',name:'TOM GREYHOUND 톰그레이하운드',cat:'fashion',keys:['톰그레이하운드','tom greyhound']},
+ {id:'kr-sergio',ctry:'KR',name:'SERGIO TACCHINI 세르지오 타키니',cat:'fashion',keys:['세르지오타키니','세르지오 타키니','sergio tacchini']},
+ {id:'kr-parisglasses',ctry:'KR',name:'巴黎眼鏡 파리안경',cat:'fashion',keys:['파리안경','파리 안경','paris glasses']},
+ {id:'kr-davich',ctry:'KR',name:'DAVICH 眼鏡 다비치안경',cat:'fashion',keys:['다비치안경','다비치 안경','davich']},
+ {id:'kr-doota',ctry:'KR',name:'Doota Mall 두타몰',cat:'disc',keys:['두타몰','doota']},
+ {id:'kr-shillaipark',ctry:'KR',name:'新羅 IPARK 免稅店 신라아이파크면세점',cat:'disc',keys:['신라아이파크면세점','shilla ipark','新羅ipark']},
+ {id:'kr-everland',ctry:'KR',name:'愛寶樂園 에버랜드',cat:'other',keys:['에버랜드','everland','愛寶樂園']},
+ {id:'kr-caribbean',ctry:'KR',name:'加勒比海灣 캐리비안베이',cat:'other',keys:['캐리비안베이','caribbean bay','加勒比海灣']},
+ {id:'kr-seoulsky',ctry:'KR',name:'SEOUL SKY 서울스카이',cat:'other',keys:['서울스카이','seoul sky']},
+ {id:'kr-seoulland',ctry:'KR',name:'首爾樂園 서울랜드',cat:'other',keys:['서울랜드','seoulland','seoul land']},
+ {id:'kr-nanta',ctry:'KR',name:'NANTA 亂打秀 난타',cat:'other',keys:['난타','nanta','亂打']},
+ {id:'kr-runningman',ctry:'KR',name:'Running Man 體驗館 런닝맨',cat:'other',keys:['런닝맨','running man']},
+ {id:'kr-dynamicmaze',ctry:'KR',name:'Dynamic Maze 다이나믹메이즈',cat:'other',keys:['다이나믹메이즈','다이나믹 메이즈','dynamic maze']},
+ {id:'kr-seoulcruise',ctry:'KR',name:'首爾遊輪 서울크루즈',cat:'other',keys:['서울크루즈','seoul cruise']},
+ {id:'kr-realworld',ctry:'KR',name:'Real World 密室逃脫 리얼월드',cat:'other',keys:['리얼월드','real world']},
+ {id:'kr-tluggage',ctry:'KR',name:'T-LUGGAGE 티러기지',cat:'other',keys:['티러기지','t-luggage']},
+ {id:'kr-luggageless',ctry:'KR',name:'LUGGAGE LESS／EASY-DROP 러기지레스',cat:'other',keys:['러기지레스','이지드랍','luggage less','easy-drop','easy drop']},
+ {id:'kr-hera',ctry:'KR',name:'明洞 HERA 美容 헤라에스테',cat:'other',keys:['헤라에스테','헤라스파','hera spa','hera aesthetic']},
+ {id:'kr-parkhead',ctry:'KR',name:'朴先生頭部 SPA 박선생 헤드스파',cat:'other',keys:['박선생헤드','박선생 헤드']},
+ {id:'kr-yelead',ctry:'KR',name:'YE-LEAD 예리드',cat:'other',keys:['예리드','ye-lead']},
+ {id:'kr-koreaspa',ctry:'KR',name:'KOREA SPA 코리아스파',cat:'other',keys:['코리아스파','코리아 스파','korea spa']},
+ {id:'kr-spaday',ctry:'KR',name:'SPA DAY 스파데이',cat:'other',keys:['스파데이','스파 데이','spa day']},
+ {id:'kr-wellness',ctry:'KR',name:'WELLNESS, THE HANNAM 웰니스 더 한남',cat:'other',keys:['웰니스 더 한남','웰니스, 더 한남','wellness, the hannam','wellness the hannam']},
+ {id:'kr-harvard',ctry:'KR',name:'HARVARD 眼鏡 하버드안경',cat:'fashion',keys:['하버드안경','하버드 안경','harvard glasses']},
+ {id:'kr-vienna',ctry:'KR',name:'VIENNA 眼鏡 비엔나안경',cat:'fashion',keys:['비엔나안경','비엔나 안경','vienna glasses']},
+ {id:'kr-northbeach',ctry:'KR',name:'NORTH BEACH 노스비치',cat:'other',keys:['노스비치','노스 비치','north beach']},
+ {id:'kr-intoto',ctry:'KR',name:'INTOTO 인토토',cat:'other',keys:['인토토','intoto']},
+ {id:'kr-seeyoun',ctry:'KR',name:'SEEYOUN 시윤',cat:'other',keys:['=시윤','seeyoun']},
+ {id:'kr-jcle',ctry:'KR',name:'J.cle 제이끌레',cat:'other',keys:['제이끌레','j.cle']},
+ {id:'kr-superalink',ctry:'KR',name:'Supera Link eSIM',cat:'other',keys:['수페라링크','supera link','superalink']},
+ {id:'kr-dosirak',ctry:'KR',name:'WiFi Dosirak 와이파이도시락',cat:'other',keys:['와이파이도시락','wifi dosirak','도시락 이심','dosirak esim']},
+ {id:'kr-getyourguide',ctry:'KR',name:'GetYourGuide',cat:'other',keys:['getyourguide']},
+ {id:'kr-transfeero',ctry:'KR',name:'TRANSFEERO',cat:'other',keys:['transfeero']},
 ];
 
 /* 店家優惠庫：2026-12-14 查證。st：ok＝有券、check＝有券但可能過期或條件待確認、none＝查過沒找到旅客專屬券
@@ -739,6 +821,7 @@ const LIB=[
 ].map(l=>({region:[],from:'',to:'',...l}));
 // 信用卡優惠：2026-12-17 逐頁核對 JCB、Mastercard 官方活動頁。card：jcb＝結帳當場折，mc＝先登錄、事後退現金
 const CARD_CHECKED='2026-12-17';
+const KR_CHECKED='2026-12-30';
 const JCBALL='https://www.specialoffers.jcb/zh-tw/campaign/d/east-asia/japan/';
 const MCALL='https://mtr.mastercardservices.com/zn-TW/login';
 const JC=x=>`https://www.specialoffers.jcb/zh-tw/campaign/detail/${x}/`;
@@ -777,11 +860,90 @@ const CARDLIB=[
  {cid:'M-lotteduty',card:'mc',brand:'lotteduty',st:'ok',title:'Mastercard：單筆滿 ¥100,000 回饋 ¥2,500',how:MCHOW+'',to:'2026-12-31',url:MC('c54a2eb0-1c87-4f23-a91a-d36594ab9476'),src:'Mastercard 官方'},
  {cid:'M-seven',card:'mc',brand:'seven',st:'check',title:'Mastercard：單筆滿 ¥1,500 回饋 ¥150',how:'待確認：官方頁打不開，內容來自寶可孟的整理（2026/7/1～12/31）。先到 Mastercard 活動頁確認並啟用再刷。',to:'2026-12-31',url:MCALL,src:'寶可孟'}
 ].map(l=>({region:[],from:'',to:'',...l}));
+// 韓國：2026-12-30 查證。st:'check'＝只有新聞或第三方來源，或 2027 年效期沒確認
+const KGS='https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1660229';
+const JK=x=>`https://www.specialoffers.jcb/zh-tw/offers/detail/${x}/`;
+const JCBALL_KR='https://www.specialoffers.jcb/zh-tw/offers/d/east-asia/korea/',MCALL_KR=MCALL;
+const JKHOW='付款前出示 JCB 優惠頁（每位卡友一般限一次），刷韓國以外發行的 JCB 卡。部分商品、特價期間除外，不能和其他優惠併用。';
+CARDLIB.push(...[
+ {cid:'J-kr-lottemart',card:'jcb',brand:'kr-lottemart',st:'ok',region:['首爾','釜山'],title:'JCB：送 ₩3,500 券（滿 ₩50,000）和 ₩8,000 券（滿 ₩100,000）',how:'不用出示優惠頁，帶護照和 JCB 卡到客服台領券：首爾站 ZETTAPLEX 2 樓、金浦機場店 B2、釜山光復店 1 樓。兩張券不能同時用。',from:'2027-01-01',to:'2027-03-31',url:JK('A-00048139-04'),src:'JCB 官方'},
+ {cid:'J-kr-nyunyu',card:'jcb',brand:'kr-nyunyu',st:'ok',region:['首爾'],title:'JCB：原價 95 折',how:'明洞、弘大、江南、聖水、東大門的 NYUNYU／NYUNYU HOUSE／NYUNYU World 到 2027/12/31；聖水的 NYUNYU LAB、NYUNYU Girls 只到 2027/3/31。'+JKHOW,from:'2027-01-01',to:'2027-12-31',url:JK('A-00047394-04'),src:'JCB 官方'},
+ {cid:'J-kr-mplayground',card:'jcb',brand:'kr-mplayground',st:'ok',region:['首爾'],title:'JCB：滿 ₩20,000 打 95 折',how:'明洞、明洞 Migliore、弘大 2、3 號店。'+JKHOW,from:'2027-01-01',to:'2027-12-31',url:JK('A-00045917-04'),src:'JCB 官方'},
+ {cid:'J-kr-allmask',card:'jcb',brand:'kr-allmask',st:'ok',region:['首爾'],title:'JCB：滿 ₩30,000 送面膜 5 片、滿 ₩50,000 送 10 片',how:'明洞店、第三大道店。'+JKHOW,from:'2027-01-01',to:'2028-12-31',url:JK('A-00039860-04'),src:'JCB 官方'},
+ {cid:'J-kr-koreamart',card:'jcb',brand:'kr-koreamart',st:'ok',title:'JCB：滿 ₩30,000 送杏仁零食 1 包',how:JKHOW,from:'2027-01-01',to:'2027-12-31',url:JK('A-00042503-04'),src:'JCB 官方'},
+ {cid:'J-kr-espoir',card:'jcb',brand:'kr-espoir',st:'ok',region:['首爾'],title:'JCB：原價 95 折，滿 ₩70,000 再送粉底和防曬試用品',how:'延南店。'+JKHOW,to:'2027-12-31',url:JK('A-00050637-04'),src:'JCB 官方'},
+ {cid:'J-kr-harmony',card:'jcb',brand:'kr-harmony',st:'ok',region:['首爾'],title:'JCB：原價 95 折',how:'明洞店。'+JKHOW,to:'2027-12-31',url:JK('A-00049673-04'),src:'JCB 官方'},
+ {cid:'J-kr-lanueva',card:'jcb',brand:'kr-lanueva',st:'ok',region:['首爾'],title:'JCB：滿 ₩50,000 送潔面商品 1 份',how:'明洞 3 號店。'+JKHOW,to:'2027-12-31',url:JK('A-00039821-04'),src:'JCB 官方'},
+ {cid:'J-kr-hyundaioutlet',card:'jcb',brand:'kr-hyundaioutlet',st:'ok',title:'JCB：服務台送來店禮，加入 H.Point 再送點數和 3% 券',how:'到服務台出示 JCB 優惠頁和 JCB 卡（預付卡除外）領來店禮（面膜、飲料券等）。現代 Outlets 東大門、Garden5、加山、松島、金浦、大田、大邱、Space1，以及 CONNECT 現代釜山、清州都有。',from:'2027-01-01',to:'2027-12-31',url:JK('A-00044039-04'),src:'JCB 官方'},
+ {cid:'J-kr-tommy',card:'jcb',brand:'kr-tommy',st:'ok',region:['首爾'],title:'JCB：出示護照 9 折',how:'明洞直營店。不用出示優惠頁，結帳前出示護照並刷 JCB。不能和其他優惠併用。',to:'2027-12-31',url:JK('A-00047405-04'),src:'JCB 官方'},
+ {cid:'J-kr-tomgreyhound',card:'jcb',brand:'kr-tomgreyhound',st:'ok',region:['首爾'],title:'JCB：出示護照 8 折',how:'島山、聖水店。不用出示優惠頁，結帳前出示護照並刷 JCB。清潭的 MUE 也是 8 折。',to:'2027-12-31',url:JK('A-00047407-04'),src:'JCB 官方'},
+ {cid:'J-kr-sergio',card:'jcb',brand:'kr-sergio',st:'ok',region:['首爾'],title:'JCB：原價 9 折',how:'漢南店。'+JKHOW,to:'2027-12-31',url:JK('A-00050102-04'),src:'JCB 官方'},
+ {cid:'J-kr-parisglasses',card:'jcb',brand:'kr-parisglasses',st:'ok',title:'JCB：原價 7 折',how:'隱形眼鏡等部分商品除外。'+JKHOW,to:'2027-12-31',url:JK('A-00001973-04'),src:'JCB 官方'},
+ {cid:'J-kr-davich',card:'jcb',brand:'kr-davich',st:'ok',region:['首爾'],title:'JCB：原價 9 折',how:'明洞店，特價品、隱形眼鏡除外。'+JKHOW,to:'2027-12-31',url:JK('A-00044038-04'),src:'JCB 官方'},
+ // 2027 年有效：SPA、眼鏡、eSIM、網路訂購
+ {cid:'J-kr-hera',card:'jcb',brand:'kr-hera',st:'ok',region:['首爾'],title:'JCB：療程 6 折（世宗飯店 HERA SPA 搓澡 95 折）',how:'明洞 HERA 美容本店、世宗飯店 HERA SPA 美容。預約時或進店時出示，部分療程除外。'+JKHOW,to:'2027-12-31',url:JK('A-00011183-04'),src:'JCB 官方'},
+ {cid:'J-kr-parkhead',card:'jcb',brand:'kr-parkhead',st:'ok',region:['首爾'],title:'JCB：9 折，送護手霜',how:'明洞朴先生頭部 SPA，店鋪或 JCB 預約，進店時出示。'+JKHOW,to:'2027-12-31',url:JK('A-00003942-04'),src:'JCB 官方'},
+ {cid:'J-kr-yelead',card:'jcb',brand:'kr-yelead',st:'ok',region:['首爾'],title:'JCB：燙、染、護髮 8 折，送護髮素',how:'明洞。預約時或進店時出示。'+JKHOW,to:'2027-12-31',url:JK('A-00039824-04'),src:'JCB 官方'},
+ {cid:'J-kr-koreaspa',card:'jcb',brand:'kr-koreaspa',st:'ok',title:'JCB：8 折',how:'足部按摩及部分療程除外，進店時出示。'+JKHOW,to:'2027-12-31',url:JK('A-00039905-04'),src:'JCB 官方'},
+ {cid:'J-kr-spaday',card:'jcb',brand:'kr-spaday',st:'ok',title:'JCB：9 折',how:'進店時出示，部分餐飲除外。'+JKHOW,to:'2027-12-31',url:JK('A-00001962-04'),src:'JCB 官方'},
+ {cid:'J-kr-wellness',card:'jcb',brand:'kr-wellness',st:'ok',region:['首爾'],title:'JCB：療程 9 折，「免疫工房石療」5 折',how:'漢南。進店時出示。'+JKHOW,to:'2027-12-31',url:JK('A-00039937-04'),src:'JCB 官方'},
+ {cid:'J-kr-harvard',card:'jcb',brand:'kr-harvard',st:'ok',title:'JCB：原價 7 折，送眼鏡螺絲起子',how:'部分商品除外。'+JKHOW,to:'2027-12-31',url:JK('A-00001970-04'),src:'JCB 官方'},
+ {cid:'J-kr-vienna',card:'jcb',brand:'kr-vienna',st:'ok',title:'JCB：原價 8 折，送眼鏡布',how:'下訂時出示，部分商品除外。'+JKHOW,to:'2027-12-31',url:JK('A-00013257-04'),src:'JCB 官方'},
+ {cid:'J-kr-northbeach',card:'jcb',brand:'kr-northbeach',st:'ok',title:'JCB：原價 85 折',how:'部分商品除外。'+JKHOW,to:'2027-12-31',url:JK('A-00001935-04'),src:'JCB 官方'},
+ {cid:'J-kr-intoto',card:'jcb',brand:'kr-intoto',st:'ok',title:'JCB：原價 9 折',how:'下訂時出示，部分商品除外。'+JKHOW,to:'2027-12-31',url:JK('A-00001966-04'),src:'JCB 官方'},
+ {cid:'J-kr-seeyoun',card:'jcb',brand:'kr-seeyoun',st:'ok',title:'JCB：原價 9 折，送面膜 1 片',how:'進店時出示。'+JKHOW,to:'2027-12-31',url:JK('A-00040053-04'),src:'JCB 官方'},
+ {cid:'J-kr-jcle',card:'jcb',brand:'kr-jcle',st:'ok',title:'JCB：原價 95 折',how:'特價品、部分商品除外。'+JKHOW,to:'2027-12-31',url:JK('A-00046724-04'),src:'JCB 官方'},
+ {cid:'J-kr-superalink',card:'jcb',brand:'kr-superalink',st:'ok',title:'JCB：韓國 eSIM 8 折',how:'網路申請：從 JCB 卡友專用網站（superalink.com/promo/jcb-x-superalink）買「韓國 eSIM」，1～30 天方案都適用，刷 JCB。',to:'2027-12-31',url:JK('A-00044560-04'),src:'JCB 官方'},
+ {cid:'J-kr-dosirak',card:'jcb',brand:'kr-dosirak',st:'ok',title:'JCB：WiFi 分享器 9 折、eSIM 95 折',how:'網路申請：從 JCB 卡友專用網站（kor.wifidosirak.com/jcb-in/en）租借或購買，刷 JCB。',to:'2027-12-31',url:JK('A-00039974-04'),src:'JCB 官方'},
+ {cid:'J-kr-getyourguide',card:'jcb',brand:'kr-getyourguide',st:'ok',title:'JCB：行程票券 9 折',how:'從 JCB 卡友專用頁面進 GetYourGuide 預約並刷 JCB，特定期間除外。',to:'2027-05-01',url:JK('A-00050527-04'),src:'JCB 官方'},
+ {cid:'J-kr-transfeero',card:'jcb',brand:'kr-transfeero',st:'ok',title:'JCB：機場接送 92 折',how:'官網預約時在 Coupon 欄輸入 JCBTRAVEL，刷 JCB，沒有次數限制。',to:'2027-05-30',url:JK('A-00050526-04'),src:'JCB 官方'},
+ // 2026 年版（12/31 到期），2027 年版本還沒公布：先列出條件，標待確認
+ {cid:'J-kr-shilladf',card:'jcb',brand:'kr-shilladf',st:'check',region:['首爾','濟州'],title:'JCB（2026 年版，限台灣、日本發卡）：升金卡最高 15% OFF＋滿 US$50 起折 ₩8,000～₩75,000',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：只限台灣和日本發行的 JCB 信用卡、自由行。帶 JCB 實體卡和護照到 1 樓會員／禮品服務台升金卡；結帳前出示新羅官網 JCB 專屬頁的折扣券（滿 US$50/100/200/300/500 折 ₩8,000/15,000/30,000/45,000/75,000，每人每月一次）。仁川機場 T1、T2、濟州店也有。',url:JK('A-00037633-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-lottedf',card:'jcb',brand:'kr-lottedf',st:'check',region:['首爾','釜山','濟州'],title:'JCB（2026 年版）：升金卡最高 15% OFF＋滿 US$100 起折 US$10～77',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：到外國顧客贈品櫃台（明洞總店 11 樓、世界大廈店 9 樓、釜山店 8 樓、濟州店 1 樓）出示 JCB 卡和護照，升金卡並送 LDF PAY ₩10,000（滿 US$50，當天用）；結帳前出示條碼券：滿 US$100/300/500/700 折 US$10/30/55/77。',url:JK('A-00028942-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-ssgdf',card:'jcb',brand:'kr-ssgdf',st:'check',region:['首爾'],title:'JCB（2026 年版）：會員金卡最高 15% OFF＋最高 ₩90,000 購物禮券',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：先註冊新世界免稅店線上會員，再從 JCB 卡友專用網頁下載優惠；禮券可在明洞店和仁川機場 T1、T2 使用，當月月底前有效，付款時出示護照。JCB Debit、預付卡除外。',url:JK('A-00013652-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-hyundaidf',card:'jcb',brand:'kr-hyundaidf',st:'check',region:['首爾'],title:'JCB（2026 年版）：升金卡最高 15% OFF＋最多 ₩175,000 NOWPAY',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：貿易中心店 9 樓會員服務台出示 JCB 卡（預付卡除外）和護照。NOWPAY 每次結帳限用一次、限當天。仁川機場 T1、T2 店另有活動。',url:JK('A-00015167-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-shillaipark',card:'jcb',brand:'kr-shillaipark',st:'check',region:['首爾'],title:'JCB（2026 年版）：來店禮、會員銀卡、₩10,000 當日禮券',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：龍山 IPARK，5 樓會員服務台出示 JCB 卡、護照和優惠頁；另有龍山 Smart Pass 預付卡（最高 ₩15,000）和咖啡券。',url:JK('A-00010419-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-ssgdept',card:'jcb',brand:'kr-ssgdept',st:'check',region:['首爾','釜山'],title:'JCB（2026 年版）：餐飲滿 ₩30,000 折 ₩5,000、服飾化妝品滿 ₩100,000 折 ₩10,000',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：到外國顧客櫃台（本店 THE ESTATE 13 樓、江南店 8 樓、時代廣場 FASHION HALL 10 樓、釜山 Centum City MALL 3 樓）出示 JCB 卡和護照領禮券；要先註冊新世界國際會員，結帳出示會員卡和禮券。每人限一次。',url:JK('A-00050239-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-hyundai',card:'jcb',brand:'kr-hyundai',st:'check',title:'JCB（2026 年版）：滿 ₩100,000 送 MEDIHEAL 面膜 4 片、滿 ₩200,000 送面膜套組',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：到外國人服務台（The Hyundai Seoul 6 樓、狎鷗亭本店 3 樓、貿易中心 3 樓、新村 10 樓等）出示優惠頁和 JCB 簽單；加入 H.Point 再送 5,000 點和每月飲料券。',url:JK('A-00049430-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-doota',card:'jcb',brand:'kr-doota',st:'check',region:['首爾'],title:'JCB（2026 年版）：送 Doota Mall 迎賓禮和折扣券手冊',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：1 樓服務台出示 JCB 卡和護照，限觀光旅客，期間限一次。',url:JK('A-00046155-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-chicor',card:'jcb',brand:'kr-chicor',st:'check',region:['首爾'],title:'JCB（2026 年版）：滿 ₩100,000 折 ₩12,000',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：江南站、明洞、弘大、COEX、AK PLAZA 弘大、IPARK MALL 龍山店，付款前出示，期間限一次。',url:JK('A-00049184-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-lotteworld',card:'jcb',brand:'kr-lotteworld',st:'check',title:'JCB（2026 年版）：門票 8 折（首爾）／9 折（釜山）',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：首爾樂天世界 1Day 或 After4 綜合券 8 折，釜山樂天世界 1 日券或 After3 9 折；一張 JCB 卡限 4 人，付款前出示。',url:JK('A-00003491-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-seoulsky',card:'jcb',brand:'kr-seoulsky',st:'check',region:['首爾'],title:'JCB（2026 年版）：一般門票 9 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：樂天世界塔 SEOUL SKY，限現場售票處購買的一般門票。',url:JK('A-00013558-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-everland',card:'jcb',brand:'kr-everland',st:'check',title:'JCB（2026 年版）：門票 7 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：付款時出示，部分設施除外。',url:JK('A-00007727-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-caribbean',card:'jcb',brand:'kr-caribbean',st:'check',title:'JCB（2026 年版）：門票 7 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：限現場售票窗口付款，部分設施除外。',url:JK('A-00007728-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-seoulland',card:'jcb',brand:'kr-seoulland',st:'check',title:'JCB（2026 年版）：門票 6 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：付款前出示。',url:JK('A-00050762-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-nanta',card:'jcb',brand:'kr-nanta',st:'check',title:'JCB（2026 年版）：門票 8 折，送小禮物',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：明洞、弘大、濟州劇場，現場售票處或 JCB 專用預約網站購買，一張卡最多 4 人。',url:JK('A-00044049-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-runningman',card:'jcb',brand:'kr-runningman',st:'check',region:['首爾'],title:'JCB（2026 年版）：門票 85 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：仁寺洞，付款前出示，線上購票不適用。',url:JK('A-00047960-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-dynamicmaze',card:'jcb',brand:'kr-dynamicmaze',st:'check',region:['首爾'],title:'JCB（2026 年版）：門票 85 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：仁寺洞，付款前出示，線上購票不適用。',url:JK('A-00047958-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-seoulcruise',card:'jcb',brand:'kr-seoulcruise',st:'check',region:['首爾'],title:'JCB（2026 年版）：船票 9 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：汝矣島現場窗口買「Hi! Seoul Cruise」或星空極光遊輪。',url:JK('A-00049474-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-realworld',card:'jcb',brand:'kr-realworld',st:'check',region:['首爾'],title:'JCB（2026 年版）：密室逃脫門票 7 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：聖水，付款前出示，只去咖啡廳不適用。',url:JK('A-00044499-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-tluggage',card:'jcb',brand:'kr-tluggage',st:'check',title:'JCB（2026 年版）：行李運送、寄存 95 折',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：弘大入口、首爾站、明洞站、金浦機場等門市和仁川機場 T1、T2，線上付款和無人置物櫃除外。',url:JK('A-00042141-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-luggageless',card:'jcb',brand:'kr-luggageless',st:'check',title:'JCB（2026 年版）：Easy-Drop 和行李運送折 ₩5,000',how:'⚠ 2026/12/31 到期，2027 年版本還沒公布，出發前先開 JCB 頁面確認。2026 年條件：明洞、三成、弘大等櫃檯出示優惠頁、JCB 卡（Easy-Drop 另需電子機票和護照）。',url:JK('A-00047663-04'),src:'JCB 官方（2026 年版）'},
+ {cid:'J-kr-gbdf',card:'jcb',brand:'kr-gbdf',st:'ok',title:'JCB：滿 US$100 折 US$10（香菸 2 條以上折 US$8）',how:'仁川機場 T1、T2 出境、金海機場、清州機場的店。結帳前出示優惠頁的條碼，每本護照每天限一次。',from:'2027-01-01',to:'2027-12-31',url:JK('A-00047393-04'),src:'JCB 官方'},
+].map(l=>({region:[],from:'',to:'',chk:KR_CHECKED,...l})));
+const KRLIB=[
+ {cid:'K-oy-jinair',brand:'kr-oliveyoung',st:'ok',title:'外國旅客：滿 ₩100,000 打 95 折（最多折 ₩10,000）',how:'結帳時出示 Olive Young 官網活動頁的條碼（和真航空合作，頁面沒寫要搭真航空）。限活動頁列出的門市，限用一次，不能和其他優惠併用。官方沒寫能不能用截圖，建議直接開網頁。',from:'2026-10-12',to:'2027-12-31',url:'https://global.oliveyoung.com/event/planning?plndpNo=2964',src:'Olive Young 官方'},
+ {cid:'K-oy-kgs',brand:'kr-oliveyoung',st:'check',title:'韓國購物節：滿 ₩100,000 打 95 折（最多折 ₩20,000）',how:'Korea Grand Sale（2026/12/23–2027/2/13）外國旅客限定，報導說全國門市都能用，限量 35,000 張。怎麼領、能不能截圖報導沒寫，到店問店員。和上面那張官方券擇一。',from:'2026-12-23',to:'2027-02-13',url:KGS,src:'新聞報導'},
+ {cid:'K-lottemart-kgs',brand:'kr-lottemart',st:'check',title:'韓國購物節：滿 ₩120,000 折 ₩10,000',how:'Korea Grand Sale 期間外國旅客券，報導沒寫怎麼領，到客服台問。JCB 卡友另有折扣券，可以先比較。',from:'2026-12-23',to:'2027-02-13',url:KGS,src:'新聞報導'},
+ {cid:'K-lottemart-card',brand:'kr-lottemart',st:'check',title:'LOTTE 外國旅客會員卡：93 折',how:'和樂天百貨同一張卡（見樂天百貨）。2027 年是否延續沒確認。',url:'https://view.asiae.co.kr/en/article/2026042816590547011',src:'新聞報導'},
+ {cid:'K-lottedept-card',brand:'kr-lottedept',st:'check',region:['首爾','釜山'],title:'LOTTE 外國旅客會員卡：打 95 折',how:'帶護照、用 email 驗證，到明洞本店（1 樓退稅休息室、B1 外國客服台或自助機）、蠶室或釜山本店辦實體卡，結帳出示卡片（截圖不行）。同一張卡在樂天免稅店 9 折、樂天超市 93 折、樂天世界門票 8 折。第三方說程式到 2026/12/31，2027 年是否延續沒確認。',url:'https://news.mtn.co.kr/news-detail/2026101211012644479',src:'新聞報導'},
+ {cid:'K-lottedept-kgs',brand:'kr-lottedept',st:'check',title:'韓國購物節：支付寶付滿 ₩100,000 折 ₩15,000',how:'Korea Grand Sale 期間用支付寶（Alipay）付款，另有最高 5% 匯率優惠。數字只見於一篇報導（同篇把 Olive Young 門檻寫錯），到店確認。',from:'2026-12-23',to:'2027-02-13',url:KGS,src:'新聞報導'},
+ {cid:'K-lottedf-card',brand:'kr-lottedf',st:'check',title:'LOTTE 外國旅客會員卡：9 折',how:'和樂天百貨同一張卡（見樂天百貨），2027 年是否延續沒確認。',url:'https://view.asiae.co.kr/en/article/2026042816590547011',src:'新聞報導'},
+ {cid:'K-lottedf-hsbc',brand:'kr-lottedf',st:'check',region:['首爾','釜山','濟州'],title:'HSBC 卡友：滿 US$50 折 US$5 起（最高滿 US$800 折 US$88）',how:'自由行、持 HSBC 卡，先登入樂天免稅店官網領券，市區店（總店、World Tower、釜山、濟州）使用，機場不行。菸、電子產品、已打 7 折以下商品和多個精品品牌除外。台灣滙豐卡是否適用，請先在活動頁確認。',from:'2026-08-01',to:'2027-07-31',url:'https://eng.lottedfs.com/kr/event/eventDetail?evtDispNo=1047056',src:'樂天免稅店官方'},
+ {cid:'K-lottedf-starlux',brand:'kr-lottedf',st:'check',title:'星宇航空國際線旅客優惠（內容未查到）',how:'樂天免稅店官方活動列表上有，期間 2026/10/30–2027/10/31，但優惠內容沒查到。搭星宇的話，出發前到樂天免稅店官網的合作活動頁看。',from:'2026-10-30',to:'2027-10-31',url:'https://eng.lottedfs.com/kr/eventmain/addFvrView?addFvrMgmtNo=7',src:'樂天免稅店官方'},
+ {cid:'K-shilladf-linebank',brand:'kr-shilladf',st:'check',region:['首爾','濟州'],title:'台灣 LINE Bank 快點卡友：S.Rewards 點數和電子折價券',how:'限台灣護照自由行、台灣 LINE Bank 快點卡持卡人，在活動頁按「前往領取」。金額頁面沒寫；期間搜尋結果寫 2026/6/1–2027/5/31，頁面上沒確認。LV、CHANEL、Rolex、3CE、菸酒等除外。',to:'2027-05-31',url:'https://m.shilladfs.com/comm/kr/en/eventView?event_id=1962',src:'新羅免稅店官方'},
+ {cid:'K-hyundai-vip',brand:'kr-hyundai',st:'check',title:'H.Point Global VIP：每月 4～8 張 5% 券（每張最多折 ₩50,000）',how:'2027 年 2 月起，等級依 H.Point Global 年度消費決定，一般旅客通常達不到。用 H.Point Global App（護照註冊）。',from:'2027-02-01',url:'https://mbiz.heraldcorp.com/article/10939484',src:'新聞報導'},
+ {cid:'K-abcmart-creatrip',brand:'kr-abcmart',st:'check',region:['首爾'],title:'明洞 4 家門市：新品 9 折（Creatrip 券）',how:'在 Creatrip 領券後到店出示。Discovery、Asics、New Balance、Converse 等品牌不適用。沒寫期限。',url:'https://creatrip.com/en/spot/13076',src:'Creatrip'},
+ {cid:'K-lotteworld-card',brand:'kr-lotteworld',st:'check',title:'LOTTE 外國旅客會員：門票 8 折',how:'用護照和 email 加入樂天外國旅客會員，全年 8 折。2027 年是否延續沒確認。也可以比較 KKday、Klook 的外國人票價。',url:'https://view.asiae.co.kr/en/article/2026042816590547011',src:'新聞報導'},
+].map(l=>({region:[],from:'',to:'',chk:KR_CHECKED,...l}));
+LIB.push(...KRLIB);
 LIB.push(...CARDLIB);
 const isMc=id=>String(id||'').startsWith('M-');
-const checkedOn=l=>l.card?CARD_CHECKED:LIB_CHECKED;
+const checkedOn=l=>l.chk||(l.card?CARD_CHECKED:LIB_CHECKED);
 const TAXNOTE='2026/11/1 起日本改成「先付後退」：結帳先付含稅價，同店同日稅前滿 ¥5,000 才能退。出境時給海關確認（購買後 90 天內），再於 180 天內到 J-TaxRefund 登錄退款方式（信用卡、支付寶、微信，或機場領現金要手續費）。券上寫的「免稅 10%」現在是事後退回，券的折扣則是當場折。';
 const GENERIC_TIP='優惠庫沒有這家店。大一點的店結帳前可以問：「クーポンや免税はありますか？」（有優惠券或可以退稅嗎？），也看看收銀台旁有沒有外國旅客海報。';
+const GENERIC_TIP_KR='優惠庫沒有這家店。大一點的店結帳前可以問：「쿠폰이나 택스 리펀드 되나요?」（有優惠券或可以退稅嗎？），也看看收銀台旁有沒有外國旅客海報。';
+const genericTip=c=>c==='KR'?GENERIC_TIP_KR:GENERIC_TIP;
 // 示範地點：[店名, 往東公尺, 往下（南）公尺]
 const DEMO={
  shinjuku:{label:'東京・新宿三丁目',at:[35.6909,139.7046],stores:[['ドン・キホーテ 新宿東口本店',14,-9],['マツモトキヨシ 新宿三丁目店',-38,24],['ビックカメラ 新宿東口店',-70,52],['ユニクロ 新宿三丁目店',82,-48],['ローソン 新宿三丁目店',30,96],['純喫茶 さくら',-24,-110]]},
@@ -807,7 +969,7 @@ const brands=()=>BRANDS.concat(S.brands);
 const brandOf=id=>brands().find(b=>b.id===id);
 const targetLabel=t=>t==='any'?'任何店':t.startsWith('cat:')?'任何'+CATS[t.slice(4)]:(brandOf(t)?.name||'已刪除的品牌');
 const targetOpts=sel=>{const o=(v,n)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(n)}</option>`;
- return o('any','任何店')+`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>o('cat:'+k,'任何'+v)).join('')}</optgroup><optgroup label="指定品牌">${brands().map(b=>o(b.id,b.name)).join('')}</optgroup>`
+ return o('any','任何店')+`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>o('cat:'+k,'任何'+v)).join('')}</optgroup>${Object.entries(CTRY).map(([c,v])=>{const L=brands().filter(b=>bCtry(b)===c);return L.length?`<optgroup label="指定品牌（${v.n}）">${L.map(b=>o(b.id,b.name)).join('')}</optgroup>`:''}).join('')}`
   +(sel&&sel!=='any'&&!sel.startsWith('cat:')&&!brandOf(sel)?o(sel,'已刪除的品牌'):'')};
 // 想買的東西 → 提醒地點：先找有沒有寫到品牌，再看商品關鍵字，都沒有就是「任何店」
 const WKEYS={drug:['藥','合利他命','アリナミン','面膜','化妝','乳液','防曬','卸妝','洗面','保養','痠痛','貼布','休足','撒隆巴斯','口罩','牙膏','洗髮','護手','唇膏','感冒','eve','維他命','睫毛','粉底','腮紅','眼線','面霜','精華'],
@@ -839,7 +1001,7 @@ const brandsIn=txt=>{const low=[txt.toLowerCase()];return brands().filter(b=>b.k
 // 自訂品牌和內建品牌重複（例如之前手動加的 LaLaport、西友）就併入內建品牌，券和清單跟著搬過去
 function mergeBrands(){
  const norm=k=>String(k).toLowerCase().replace(/^[=^]/,'').replace(/\s+/g,''),map={};
- S.brands=S.brands.filter(cb=>{const ks=new Set((cb.keys||[]).map(norm));const hit=BRANDS.find(b=>b.keys.some(k=>ks.has(norm(k))));if(hit){map[cb.id]=hit.id;return false}return true});
+ S.brands=S.brands.filter(cb=>{const ks=new Set((cb.keys||[]).map(norm));const hit=BRANDS.find(b=>bCtry(b)===bCtry(cb)&&b.keys.some(k=>ks.has(norm(k))));if(hit){map[cb.id]=hit.id;return false}return true});
  S.coupons.forEach(c=>{if(map[c.brand])c.brand=map[c.brand]});
  S.wishes.forEach(w=>{if(map[w.target])w.target=map[w.target]});
  return Object.keys(map).length;
@@ -871,6 +1033,7 @@ function suggest(trip){
  const out=[];
  for(const p of pool){
   const b=brandOf(p.brand);if(!b)continue;
+  if(bCtry(b)!==ctryOf(trip))continue;
   if(p.from&&p.from>trip.end)continue;
   if(p.to&&p.to<trip.start)continue;
   if(p.region.length&&!p.region.some(r=>trip.dest.includes(r)))continue;
@@ -948,21 +1111,24 @@ function openTripForm(t){
  $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${t?'編輯':'新的一頁'}</p><h2>${t?'編輯<em>旅行</em>':'新增<em>旅行</em>'}</h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
  <form class="pb" id="tripForm" style="display:grid;gap:14px">
   <label class="fl">旅行名稱<input id="tName" required value="${esc(draft.name)}" placeholder="例：東京冬季購物"></label>
-  <div class="fl">目的地（可多選）<div class="chips" id="tDest">${CITIES.map(c=>`<button type="button" class="chip${draft.dest.includes(c)?' on':''}" data-city="${c}">${c}</button>`).join('')}</div></div>
+  <div class="fl">國家<div class="chips" id="tCtry">${Object.entries(CTRY).map(([k,v])=>`<button type="button" class="chip${ctryOf(draft)===k?' on':''}" data-ctry="${k}">${v.n}</button>`).join('')}</div></div>
+  <div class="fl">目的地（可多選）<div class="chips" id="tDest">${cityChips()}</div></div>
   <div class="row2"><label class="fl">出發<input id="tStart" type="date" required value="${draft.start}"></label><label class="fl">回程<input id="tEnd" type="date" required value="${draft.end}"></label></div>
   <label class="fl">行程內容<textarea id="tText" rows="7" placeholder="每天一行開頭寫 Day 1、12/20 或 第1天，例如：&#10;Day 1 新宿 逛唐吉訶德買零食&#10;Day 2 上野 藥妝補貨&#10;Day 3 秋葉原 Bic Camera">${esc(draft.text)}</textarea></label>
   <label class="fl">或上傳行程檔（.txt／.csv／.md／行事曆 .ics）<input id="tFile" type="file" accept=".txt,.csv,.md,.ics,text/plain,text/csv,text/calendar"></label>
-  <button type="button" class="btn-lil" id="tMatch">依行程比對優惠券</button>
+  <button type="button" class="btn-lil" id="tMatch">重新比對優惠券</button>
   <div id="tSug"></div>
   <button class="btn-pri">儲存行程 ${ico('i-arrow')}</button>
  </form>`;
  $('#sheet').classList.add('on');$('#pane').scrollTop=0;
+ if(draft.text.trim())renderSug(); // 編輯既有行程：直接列出配對結果
 }
+const cityChips=()=>CTRY[ctryOf(draft)].cities.map(c=>`<button type="button" class="chip${draft.dest.includes(c)?' on':''}" data-city="${c}">${c}</button>`).join('');
 function readDraft(){draft.name=$('#tName').value.trim();draft.start=$('#tStart').value;draft.end=$('#tEnd').value;draft.text=$('#tText').value;if(draft.end<draft.start)draft.end=draft.start}
 function renderSug(){
  readDraft();draftSug=suggest(draft);
  const had=new Set(draft.coupons);
- $('#tSug').innerHTML=draftSug.length?`<p class="hand" style="margin:0 0 8px">找到 ${draftSug.length} 張適合這趟的券，勾選的會放進這趟旅行：</p>`+draftSug.map((s,i)=>{const b=brandOf(s.brand),on=!draft.id||had.has(s.key.startsWith('own:')?s.c.id:(S.coupons.find(c=>c.catId===s.c.cid)||{}).id);
+ $('#tSug').innerHTML=draftSug.length?`<p class="hand" style="margin:0 0 8px">找到 ${draftSug.length} 張適合這趟的券，勾選的會放進這趟旅行：</p>`+draftSug.map((s,i)=>{const b=brandOf(s.brand),on=(!draft.id&&(s.score>=3||ctryOf(draft)==='JP'))||had.has(s.key.startsWith('own:')?s.c.id:(S.coupons.find(c=>c.catId===s.c.cid)||{}).id);
   return `<label class="sg"><input type="checkbox" data-sg="${i}" ${on?'checked':''}><span><b>${esc(short(b))}：${esc(s.title)}</b><span class="why">${esc(s.why)}</span><small>來源：${s.src}${s.to?'・到期 '+esc(s.to):''}</small></span></label>`}).join(''):'<div class="empty" style="padding:10px">行程裡沒有對應到的店或購物類別。可以寫上店名（例如「唐吉訶德」「Bic Camera」）或「藥妝」「電器」。</div>';
 }
 function saveTrip(){
@@ -979,9 +1145,10 @@ function saveTrip(){
 /* ---------- 旅行詳情（結束後顯示回顧明信片） ---------- */
 let openTripId=null;
 function recap(t,mine,days){
+ CC=ctryOf(t);
  const total=diff(t.start,t.end)+1,used=mine.filter(c=>c.used).length,shops=new Set();
  days.forEach(d=>brandsIn(d.label+' '+d.text).forEach(b=>shops.add(b.id)));
- return `<div class="post rise"><div class="pimg">${art(t.dest)}<span class="stamp">${esc(t.dest[0]||'JAPAN')}<br>${md(t.start)}</span></div>
+ return `<div class="post rise"><div class="pimg">${art(t.dest)}<span class="stamp">${esc(t.dest[0]||CTRY[ctryOf(t)].stamp)}<br>${md(t.start)}</span></div>
   <h3 class="ptitle">${esc(t.name)}</h3><p class="hand">${total} 天的購物小旅行・${md(t.start)}–${md(t.end)}</p>
   <div class="pstats"><div><b>${total}</b><small>天</small></div><div><b>${shops.size}</b><small>間店</small></div><div><b>${used}/${mine.length}</b><small>券已使用</small></div></div>
   ${(()=>{const ex=S.expenses.filter(e=>e.tripId===t.id);if(!ex.length)return '';const {res}=ledgerCalc(),sum=ex.reduce((s,e)=>s+ +e.amount,0),sv=ex.reduce((s,e)=>s+(+e.saved||0),0),rw=ex.reduce((s,e)=>s+(res[e.id]?.net||0),0);
@@ -989,6 +1156,7 @@ function recap(t,mine,days){
   <p class="note" style="text-align:center;margin-top:8px">截圖就能分享這張明信片</p>`;
 }
 function openTrip(id){
+ {const t=S.trips.find(x=>x.id===id);if(t){CC=ctryOf(t);pickTrip(id)}}
  const t=S.trips.find(t=>t.id===id);if(!t)return closeSheet();
  openTripId=id;sheetStore=null;
  const pend=c=>c.source==='muse'&&!c.verified?0:1;
@@ -1023,10 +1191,11 @@ function openTrip(id){
 /* ---------- 到店定位 ---------- */
 // 先看 brand 標籤，再看店名；同一欄有好幾個品牌時取最前面的（「3COINS ルミネエスト新宿店」是 3COINS，不是 LUMINE）
 const keyPos=(f,k)=>{k=String(k||'').toLowerCase();if(!k)return -1;if(k[0]==='=')return f===k.slice(1)?0:-1;if(k[0]==='^')return f.startsWith(k.slice(1))?0:-1;return f.indexOf(k)};
-function match(tags){
+// c：只比對這個國家的品牌（到店時依 GPS 判斷）；不給就比對全部
+function match(tags,c){
  const f=['brand','brand:ja','brand:en','name','name:ja','name:en','name:zh'].map(k=>String(tags[k]||'').toLowerCase().trim());
  let b=null,best=1e9;
- for(const x of brands())for(const k of x.keys)f.forEach((v,i)=>{if(!v)return;const p=keyPos(v,k);if(p>=0&&i*1e4+p<best){best=i*1e4+p;b=x}});
+ for(const x of c?brands().filter(b=>bCtry(b)===c):brands())for(const k of x.keys)f.forEach((v,i)=>{if(!v)return;const p=keyPos(v,k);if(p>=0&&i*1e4+p<best){best=i*1e4+p;b=x}});
  // 商場裡的餐廳、咖啡店常帶商場名（「タリーズコーヒー ルミネエスト新宿店」），不算那個品牌
  if(b&&b.cat!=='food'&&/^(restaurant|cafe|fast_food)$/.test(tags.amenity||''))b=null;
  return {brand:b,cat:b?.cat||OSMCAT[tags.shop]||OSMCAT[tags.amenity]||'other'};
@@ -1038,6 +1207,15 @@ function hits(brand,cat){
  return {cps,ws,lib:brand?libLive(brand.id,now):[]};
 }
 const R=6371e3,RAD=Math.PI/180;
+// 韓國的大致範圍（排除對馬、九州、山口這些日本的地方）
+const inKR=(la,lo)=>la>33&&la<38.7&&lo>124.5&&lo<131.9&&!(la<34.8&&lo>129.1);
+let gpsC=null;
+// 到店頁的國家：有定位就看定位，否則看目前或下一趟旅行
+// 最近點開（或在記帳頁選）的旅行；沒有就用目前或下一趟
+let selTripId=null;
+const selTrip=()=>S.trips.find(t=>t.id===selTripId)||sortedTrips().find(t=>t.end>=today());
+const pickTrip=id=>{if(selTripId===id)return;selTripId=id;libC=null;renderLib();renderCards();renderPick()};
+const hereCtry=()=>gpsC||ctryOf(selTrip());
 let stores=[];
 const status=t=>$('#status').textContent=t;
 // 連續取樣幾秒，採用誤差最小的一筆；夠準（≤20m）就提早結束，結束後立刻停止定位
@@ -1059,7 +1237,7 @@ function getPos(){return new Promise((ok,no)=>{
 // 公共 Overpass 伺服器可能忙碌或拒絕查詢，依序改用備援伺服器
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 // 所有品牌關鍵字組成一個正規表示式（Overpass 字串裡反斜線要再跳脫一次）
-const brandRe=()=>[...new Set(brands().flatMap(b=>b.keys).map(k=>String(k).toLowerCase()).filter(k=>k.replace(/^[=^]/,'').length>=2))]
+const brandRe=()=>[...new Set(brands().filter(b=>bCtry(b)===hereCtry()).flatMap(b=>b.keys).map(k=>String(k).toLowerCase()).filter(k=>k.replace(/^[=^]/,'').length>=2))]
  .map(k=>{const pre=k[0]==='='?'^':k[0]==='^'?'^':'',suf=k[0]==='='?'$':'',body=(pre?k.slice(1):k).replace(/[.*+?^${}()|[\]\\]/g,'\\\\$&').replace(/"/g,'\\"');return pre+body+suf}).join('|');
 // 回傳 {list：半徑內的店, inside：所在的商場／車站名稱}
 async function overpass(lat,lon,rad){
@@ -1082,7 +1260,7 @@ async function overpass(lat,lon,rad){
  }
  if(!j)throw last||new Error('overpass');
  const inside=[...new Set(j.elements.filter(e=>e.type==='area'&&e.tags?.name).map(e=>e.tags['name:zh']||e.tags.name))];
- const seen=new Set(),list=j.elements.filter(e=>e.type!=='area'&&e.tags?.name&&!seen.has(e.type+e.id)&&seen.add(e.type+e.id)).map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
+ const seen=new Set(),list=j.elements.filter(e=>e.type!=='area'&&e.tags?.name&&(e.id==null||!seen.has(e.type+e.id)&&seen.add(e.type+e.id))).map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
   return{name:e.tags.name,tags:e.tags,la,lo,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).filter(s=>isFinite(s.d)).sort((a,b)=>a.d-b.d);
  return {list,inside};
 }
@@ -1091,6 +1269,7 @@ async function locate(){
  let pos;
  try{pos=await getPos()}catch(e){go.disabled=false;showDemo('這裡拿不到定位（預覽環境會擋住，或你沒有允許定位）。先選一個示範位置試試：');return}
  // 室內 GPS 常偏 50～150m：查詢半徑跟著誤差放大（90～250m），查不到再擴大到 300m
+ gpsC=inKR(pos.latitude,pos.longitude)?'KR':'JP';
  const acc=Math.round(pos.accuracy);let rad=Math.round(Math.min(250,Math.max(90,acc*1.5)));
  status(`已定位（誤差約 ${acc}m），查詢 ${rad}m 內的店…`);
  stores=[];renderStores();showMap(pos.latitude,pos.longitude,pos.accuracy);
@@ -1105,9 +1284,10 @@ function hereHint(msg){$('#hereHint').innerHTML=msg?`<div class="nocp" style="ma
 // 手動找店：比對品牌名稱與關鍵字；都不是就用輸入的店名開抽屜（看「任何店」的清單、記帳）
 function renderPick(){
  const raw=$('#manQ').value.trim(),q=raw.toLowerCase();
- if(!q){const L=brands().filter(b=>libLive(b.id,today()).length||S.coupons.some(c=>c.brand===b.id&&!c.used));
+ const pool=brands().filter(b=>bCtry(b)===hereCtry());
+ if(!q){const L=pool.filter(b=>libLive(b.id,today()).length||S.coupons.some(c=>c.brand===b.id&&!c.used));
   $('#manRes').innerHTML=L.length?`<details class="allcp"><summary>或直接選有券的店（${L.length} 家）</summary>${Object.entries(CATS).map(([k,v])=>{const G=L.filter(b=>catOf(b)===k);return G.length?`<p class="note">${v}</p><div class="chips">${G.map(b=>`<button class="chip" data-pick="${esc(b.id)}">${esc(short(b))}</button>`).join('')}</div>`:''}).join('')}</details>`:'';return}
- const L=brands().filter(b=>[b.name,...b.keys].some(k=>String(k).toLowerCase().replace(/^[=^]/,'').includes(q))).slice(0,8);
+ const L=pool.filter(b=>[b.name,...b.keys].some(k=>String(k).toLowerCase().replace(/^[=^]/,'').includes(q))).slice(0,8);
  $('#manRes').innerHTML=L.map(b=>`<button class="chip" data-pick="${esc(b.id)}">${esc(short(b))}</button>`).join('')+`<button class="chip" data-pickname="${esc(raw)}">${L.length?'都不是，':''}我在「${esc(raw)}」</button>`;
 }
 function showDemo(msg){
@@ -1116,13 +1296,14 @@ function showDemo(msg){
  $('#demoBox').hidden=false;status('使用示範位置');
 }
 function useDemo(k){
+ gpsC='JP';
  const [la0,lo0]=DEMO[k].at;
  stores=DEMO[k].stores.map(([name,dx,dy])=>({name,tags:{name},la:la0-dy/R/RAD,lo:lo0+dx/R/RAD/Math.cos(la0*RAD),d:Math.round(Math.hypot(dx,dy)),sx:dx,sy:dy})).sort((a,b)=>a.d-b.d);
  document.querySelectorAll('#demoChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.d===k));
  $('#srcNote').textContent='示範位置與距離為示意';showMap(la0,lo0,20);finish(20);
 }
 function finish(acc,rad=90,inside=[]){
- stores.forEach(s=>Object.assign(s,match(s.tags)));
+ stores.forEach(s=>Object.assign(s,match(s.tags,hereCtry())));
  // 最近 12 間，加上範圍內所有認得的品牌店（連鎖店才有券可比對），最多 20 間
  stores=stores.filter((s,i)=>i<12||s.brand).slice(0,20);
  renderStores();
@@ -1256,6 +1437,7 @@ function showStaff(k){
  if(kind==='c'){c=S.coupons.find(x=>x.id===id);if(!c)return;l=LIB.find(x=>x.cid===c.catId)}else{l=LIB.find(x=>x.cid===id);c=l&&S.coupons.find(x=>x.catId===l.cid)}
  const o=c||l;if(!o)return;
  const b=brandOf(o.brand),u=safeUrl(o.url),live=!!(l?l.live:c.live),src=(l&&l.src)||c?.src||'',img=c?.img||'',jcb=l?.card==='jcb';
+ if(bCtry(b)==='KR')return showStaffKR(b,o,u,live,src,img,jcb);
  $('#staff').innerHTML=`<button class="xbtn sx" id="staffX" aria-label="關閉">✕</button>
   <p class="kick">給店員看・すみません</p>
   <p class="jp">${esc(jpName(b))}の<br>${jcb?'JCBカード優待を<br>利用したいです。':'訪日外国人向け<br>クーポンを使いたいです。'}</p>
@@ -1265,9 +1447,21 @@ function showStaff(k){
   <p class="meta" style="margin-top:12px">中文：${jcb?'我想用這家店的 JCB 卡優惠，會用海外發行的 JCB 卡付款，我有帶護照。':'我想用這家店給外國旅客的優惠券，我有帶護照。'}</p>`;
  $('#staff').hidden=false;$('#staff').scrollTop=0;
 }
+// 店名取韓文的部分（올리브영、롯데면세점）
+const krName=b=>{if(!b)return '';const w=b.name.split(/\s+/),h=w.filter(x=>/[가-힣]/.test(x));return (h.length?h:w).join(' ')};
+function showStaffKR(b,o,u,live,src,img,jcb){
+ $('#staff').innerHTML=`<button class="xbtn sx" id="staffX" aria-label="關閉">✕</button>
+  <p class="kick">給店員看・저기요</p>
+  <p class="jp">${esc(krName(b))}에서<br>${jcb?'JCB 카드 혜택을<br>받고 싶어요.':'외국인 관광객 쿠폰을<br>사용하고 싶어요.'}</p>
+  <p class="jp2">${jcb?'해외에서 발급된 JCB 카드로 결제할게요. ':src?esc(src)+' 쿠폰이에요. ':''}여권 있어요.${live?'<br>이 화면의 바코드를 스캔해 주세요.':''}</p>
+  <div class="scard">${stk(b,catOf(b,'other'))}<h3>${esc(o.title)}</h3>${img?`<img class="shot" src="${esc(img)}" alt="券的截圖">`:`<p class="meta">${live?'這張券不收截圖：按下面的按鈕打開官方券頁，讓店員掃即時條碼。':'還沒有截圖。打開官方券頁後截圖，再回來按「加上券的截圖」，下次沒網路也能出示。'}</p>`}</div>
+  ${u?`<a class="btn-pri" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="width:100%">打開官方券頁 ↗</a>`:''}
+  <p class="meta" style="margin-top:12px">中文：${jcb?'我想用這家店的 JCB 卡優惠，會用海外發行的 JCB 卡付款，我有帶護照。':'我想用這家店給外國旅客的優惠券，我有帶護照。'}</p>`;
+ $('#staff').hidden=false;$('#staff').scrollTop=0;
+}
 function noCoupon(b){
  const n=b&&libOf(b.id).find(l=>l.st==='none'),old=b&&libOf(b.id).find(l=>l.to&&l.to<today());
- const msg=n?`${n.title}（${LIB_CHECKED} 查過）。${n.how}`:old?`優惠庫的券 ${old.to} 已經過期，到店看看有沒有新版。`:b?`優惠庫還沒收錄 ${short(b)}。${GENERIC_TIP.replace('優惠庫沒有這家店。','')}`:GENERIC_TIP;
+ const msg=n?`${n.title}（${LIB_CHECKED} 查過）。${n.how}`:old?`優惠庫的券 ${old.to} 已經過期，到店看看有沒有新版。`:b?`優惠庫還沒收錄 ${short(b)}。${genericTip(bCtry(b)).replace('優惠庫沒有這家店。','')}`:genericTip(hereCtry());
  const u=n&&safeUrl(n.url);
  return `<div class="nocp"><p>${esc(msg)}</p>${u?`<a class="ghost" href="${esc(u)}" target="_blank" rel="noopener noreferrer">資料來源</a>`:''}</div>`;
 }
@@ -1276,7 +1470,7 @@ function openSheet(s){
  sheetStore=s;openTripId=null;draft=null;const h=hits(s.brand,s.cat);
  $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${s.d!=null?'距離約 '+s.d+'m':'出示優惠'}</p><h2>${esc(s.name)}</h2><div class="stks">${stk(s.brand,s.cat)}</div></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
  <div class="pb"><button class="btn-lil" data-addexp data-store="${esc(s.name)}" data-brand="${esc(s.brand?.id||'')}" style="width:100%;margin-top:4px">＋ 在這裡記一筆</button><h3>可以用的<em>優惠券</em>（${h.cps.length+h.lib.length}）</h3>${h.cps.map(c=>cpCard(c,true)).join('')}${h.lib.map(l=>libCard(l)).join('')}${h.cps.length||h.lib.length?'':noCoupon(s.brand)}
- ${['cvs','food'].includes(catOf(s.brand,s.cat))?'':`<details class="taxnote"><summary>退稅新制（2026/11/1 起）</summary><p>${esc(TAXNOTE)}</p></details>`}
+ ${['cvs','food'].includes(catOf(s.brand,s.cat))||(s.brand?bCtry(s.brand):hereCtry())!=='JP'?'':`<details class="taxnote"><summary>退稅新制（2026/11/1 起）</summary><p>${esc(TAXNOTE)}</p></details>`}
  <h3>別忘了<em>買</em>（${h.ws.length}）</h3>${h.ws.length?`<div class="nb">${h.ws.map(wRow).join('')}</div>`:'<div class="empty" style="padding:10px">清單裡沒有要在這裡買的東西。</div>'}
  <form id="sheetW" class="wrow" style="margin-top:10px"><input id="sheetWText" placeholder="${s.brand?'下次在 '+esc(short(s.brand))+' 要買…':'在這裡要買…'}" autocomplete="off" enterkeyhint="done" aria-label="加入想買清單"><button class="ghost" style="min-height:46px">加入</button></form></div>`;
  $('#sheet').classList.add('on');$('#pane').scrollTop=0;qrs();
@@ -1287,7 +1481,7 @@ const wRow=w=>`<div class="wi${w.done?' done':''}"><input type="checkbox" id="w_
 
 function fillSelects(){
  const bo=brands().map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
- const boG=Object.entries(CATS).map(([k,v])=>{const L=brands().filter(b=>catOf(b)===k);return L.length?`<optgroup label="${v}">${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}).join('');
+ const boG=Object.entries(CTRY).map(([c,cv])=>Object.entries(CATS).map(([k,v])=>{const L=brands().filter(b=>bCtry(b)===c&&catOf(b)===k);return L.length?`<optgroup label="${c==='JP'?v:cv.n+'・'+v}">${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}).join('')).join('');
  $('#cpBrand').innerHTML=boG+'<optgroup label="不在清單裡"><option value="__new">其他（自己輸入店名）</option></optgroup>';$('#cpNewWrap').hidden=true;
  $('#cpNewCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}"${k==='other'?' selected':''}>${v}</option>`).join('');
  {const v=$('#wTarget').value;$('#wTarget').innerHTML=targetOpts(v||'any')}
@@ -1302,9 +1496,13 @@ function renderCp(){
 const libNorm=s=>String(s||'').toLowerCase().replace(/^[=^]/,'').replace(/[\s・·\-]/g,'');
 function libStatus(b){const L=libOf(b.id),now=today(),ok=L.find(l=>l.st==='ok'&&!(l.to&&l.to<now)),ck=L.find(l=>l.st==='check'&&!(l.to&&l.to<now)),no=L.find(l=>l.st==='none');
  return ok?{k:'ok',l:ok}:ck?{k:'check',l:ck}:no?{k:'none',l:no}:{k:'na',l:null}}
+let libC=null; // 優惠庫看哪個國家；沒選過就跟著目前或下一趟旅行
 function renderLib(){
+ const lc=libC||hereCtry();
+ $('#libCtry').innerHTML=Object.entries(CTRY).map(([k,v])=>`<button type="button" class="chip${k===lc?' on':''}" data-libc="${k}">${v.n}</button>`).join('');
+ $('#libQ').placeholder=lc==='KR'?'臨時要進一家店？打店名查券，例：올리브영、樂天免稅':'臨時要進一家店？打店名查券，例：唐吉、bic、伊勢丹';
  const q=libNorm($('#libQ').value),order=Object.keys(CATS);
- let L=brands().map(b=>({b,s:libStatus(b)}));
+ let L=brands().filter(b=>bCtry(b)===lc).map(b=>({b,s:libStatus(b)}));
  L=q?L.filter(({b})=>[b.name,b.id,...b.keys].some(k=>libNorm(k).includes(q))):L.filter(x=>x.s.k==='ok'||x.s.k==='check');
  L.sort((x,y)=>order.indexOf(catOf(x.b))-order.indexOf(catOf(y.b))||(x.s.k==='ok'?0:1)-(y.s.k==='ok'?0:1));
  const badge={ok:'<span class="tag">有券</span>',check:'<span class="tag tq">待確認</span>',none:'<span class="tag tn">沒有券</span>',na:'<span class="tag tn">未收錄</span>'};
@@ -1312,16 +1510,16 @@ function renderLib(){
  const wasOpen=!!$('#libList details[open]');
  $('#libList').innerHTML=!q?`<details class="liball"${wasOpen?' open':''}><summary>看全部有券的店（${L.length} 家）</summary><div style="margin-top:10px">${rows}</div></details>`:L.length?rows
   :`<div class="nocp"><p>優惠庫找不到「${esc($('#libQ').value.trim())}」。${esc(GENERIC_TIP.replace('優惠庫沒有這家店。',''))}</p></div>`;
- $('#libNote').textContent=`查證於 ${LIB_CHECKED}`;
+ {const t=selTrip();$('#libNote').textContent=(!libC&&t?`依「${t.name.replace(/（.*?）/,'')}」・`:'')+`${md(lc==='KR'?KR_CHECKED:LIB_CHECKED)} 查證`}
 }
 let cardF='jcb';
 function renderCards(){
- const now=today(),of=k=>CARDLIB.filter(l=>l.card===k&&l.to>=now),L=of(cardF),all=cardF==='jcb'?JCBALL:MCALL;
+ const lc=libC||hereCtry(),now=today(),of=k=>CARDLIB.filter(l=>l.card===k&&(!l.to||l.to>=now)&&bCtry(brandOf(l.brand))===lc),L=of(cardF),all=lc==='KR'?(cardF==='jcb'?JCBALL_KR:MCALL_KR):cardF==='jcb'?JCBALL:MCALL;
  $('#cardNote').textContent=`查證於 ${CARD_CHECKED}`;
  $('#cardChips').innerHTML=['jcb','mc'].map(k=>`<button class="chip${k===cardF?' on':''}" data-cardf="${k}" aria-pressed="${k===cardF}">${CARDNM[k]}（${of(k).length}）</button>`).join('');
- const tip=cardF==='jcb'?'結帳前出示券或護照，刷日本以外發行的 JCB 卡，當場折扣。多數不能和其他券併用，選折比較多的那張。'
+ const tip=cardF==='jcb'?`結帳前出示券或護照，刷${lc==='KR'?'韓國':'日本'}以外發行的 JCB 卡，當場折扣。多數不能和其他券併用，選折比較多的那張。`:lc==='KR'?'目前沒查到 Mastercard 在韓國進行中的活動（2026 上半年那波已結束）。出發前到 Travel Rewards 登入看看有沒有新活動。'
   :'先登錄並啟用，刷滿後退現金，整理文章說可以和店家的一般折價券一起用。不是每張 Mastercard 都能參加，登錄時輸入卡號就知道。活動每季更新。';
- const none=cardF==='jcb'?'目前收錄的 JCB 優惠都到期了，到官方頁看最新活動。':'這一季已經結束，到官方頁看新一季的店家和門檻。';
+ const none=cardF==='jcb'?'目前收錄的 JCB 優惠都到期了，到官方頁看最新活動。':lc==='KR'?'韓國目前沒有收錄的 Mastercard 優惠。':'這一季已經結束，到官方頁看新一季的店家和門檻。';
  $('#cardList').innerHTML=`<div class="nocp"><p>${tip}</p><a class="ghost" href="${all}" target="_blank" rel="noopener noreferrer">${cardF==='jcb'?'JCB 日本優惠總表':'登錄 Travel Rewards'}</a></div>`
   +(L.length?`<details class="liball" ${cardOpen?'open':''}><summary>看有優惠的店（${L.length} 家）</summary><div style="margin-top:10px">${L.map(l=>{const b=brandOf(l.brand),c=catOf(b);return `<button class="librow" data-libb="${esc(b.id)}"><span class="lst" style="--c:${CATCOL[c]}">${ico('c-'+c)}</span><span class="tx"><b>${esc(b.name)}</b><small>${esc(l.title.replace(/^[^：]+：/,''))}</small></span><span class="tag${l.st==='check'?' tq':' tc'}">${l.st==='check'?'待確認':'～'+l.to.slice(2).replace(/-/g,'/')}</span></button>`}).join('')}</div></details>`:`<div class="empty">${none}</div>`);
 }
@@ -1550,19 +1748,21 @@ function applyImport(mode){
 const safeUrl=u=>{try{const x=new URL(String(u||''));return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}};
 const MUSECAT={drugstore:'drug',pharmacy:'drug',cosmetics:'drug',discount:'disc',souvenir:'disc',department:'disc',variety:'disc',electronics:'elec',camera:'elec',lifestyle:'life',stationery:'life',convenience:'cvs',fashion:'fashion',clothes:'fashion',food:'food',restaurant:'food',cafe:'food'};
 const REGION={tokyo:'東京',osaka:'大阪',kyoto:'京都',hokkaido:'北海道',sapporo:'北海道',fukuoka:'福岡',okinawa:'沖繩',nagoya:'名古屋','沖縄':'沖繩','東京都':'東京','大阪府':'大阪','京都府':'京都','福岡県':'福岡','沖縄県':'沖繩','北海道':'北海道'};
-const normRegion=r=>{r=String(r||'').trim();if(CITIES.includes(r)&&r!=='其他')return r;return REGION[r.toLowerCase()]||REGION[r]||null};
+const REGION_KR={seoul:'首爾','서울':'首爾',busan:'釜山','부산':'釜山',jeju:'濟州','제주':'濟州','济州':'濟州',incheon:'仁川','인천':'仁川',daegu:'大邱','대구':'大邱',gangneung:'江陵','강릉':'江陵'};
+const normRegion=r=>{r=String(r||'').trim();if(Object.values(CTRY).some(x=>x.cities.includes(r))&&r!=='其他')return r;if(REGION_KR[r.toLowerCase()]||REGION_KR[r])return REGION_KR[r.toLowerCase()]||REGION_KR[r];return REGION[r.toLowerCase()]||REGION[r]||null};
 const FORMATS=['QR','EAN13','CODE128','PDF417','TEXT'];
 function musePrompt(t){
  const days=parseDays(t.text).map(d=>`${d.label} ${d.text.trim().replace(/\n/g,' ')}`).join('\n')||'（尚未填寫）';
  const ws=S.wishes.filter(w=>!w.done).map(w=>`${w.text}（${targetLabel(w.target)}）`).join('、')||'無';
- return `請幫我找以下日本旅行可用的店家優惠（免稅、折扣券、會員或訪日旅客優惠）。只要旅行期間有效、有官方或可信來源的活動。
+ const cn=CTRY[ctryOf(t)].n;
+ return `請幫我找以下${cn}旅行可用的店家優惠（免稅、折扣券、會員或${ctryOf(t)==='KR'?'外國旅客':'訪日旅客'}優惠）。只要旅行期間有效、有官方或可信來源的活動。
 旅行：${t.name}，${t.start} ~ ${t.end}
 目的地：${t.dest.join('、')}
 行程：
 ${days}
 想買：${ws}
 
-請只回傳一個 \`\`\`json 區塊，格式如下。找不到的欄位留空字串或 null，不要編造券號或條碼；regions 留空陣列代表全日本適用：
+請只回傳一個 \`\`\`json 區塊，格式如下。找不到的欄位留空字串或 null，不要編造券號或條碼；regions 留空陣列代表全${cn}適用：
 \`\`\`json
 {"coupons":[{"brandName":"店家名稱","title":"優惠內容","category":"drugstore|discount|electronics|lifestyle|convenience|fashion|food|souvenir","code":"","format":"TEXT","regions":[],"validFrom":"YYYY-MM-DD","validTo":"YYYY-MM-DD","minSpend":null,"note":"使用條件","url":"來源網址"}]}
 \`\`\``;
@@ -1584,7 +1784,7 @@ function parseMuse(txt,trip){
   const brandName=String(x.brandName||'').trim(),title=String(x.title||'').trim();
   if(!brandName||!title)return{n,err:'缺少店家名稱或優惠內容'};
   for(const k of ['validFrom','validTo'])if(x[k]&&!DATE.test(x[k]))return{n,brandName,title,err:`${k} 日期格式應為 YYYY-MM-DD`};
-  const low=brandName.toLowerCase(),brand=brands().find(b=>b.keys.some(k=>k&&low.includes(k.toLowerCase()))||b.name.toLowerCase().includes(low));
+  const low=brandName.toLowerCase(),brand=brands().filter(b=>bCtry(b)===ctryOf(trip)).find(b=>b.keys.some(k=>k&&low.includes(k.toLowerCase()))||b.name.toLowerCase().includes(low));
   const cat=brand?brand.cat:(MUSECAT[String(x.category||'').toLowerCase()]||'other');
   const regions=(Array.isArray(x.regions)?x.regions:[]).map(normRegion).filter(Boolean);
   const notes=[],warn=[];
@@ -1597,7 +1797,7 @@ function parseMuse(txt,trip){
   const min=+x.minSpend;
   return{n,brandName,title,brand,cat,warn,notes:notes.join('・'),
    c:{code:String(x.code||'').trim(),format:FORMATS.includes(x.format)?x.format:'TEXT',exp:x.validTo||'',
-    note:[min>0?`最低消費 ¥${min.toLocaleString()}`:'',String(x.note||'').trim()].filter(Boolean).join('；'),url:safeUrl(x.url),regions}};
+    note:[min>0?`最低消費 ${CTRY[ctryOf(trip)].sym}${min.toLocaleString()}`:'',String(x.note||'').trim()].filter(Boolean).join('；'),url:safeUrl(x.url),regions}};
  });
 }
 let museItems=[];
@@ -1625,7 +1825,7 @@ function museAdd(){
  for(const m of picks){
   let bid=m.brand?.id;
   if(!bid){const key=m.brandName.toLowerCase(),ex=S.brands.find(b=>b.name.toLowerCase()===key);bid=ex?.id||made[key];
-   if(!bid){bid='c-'+uid();made[key]=bid;S.brands.push({id:bid,name:m.brandName,cat:m.cat,keys:[m.brandName]})}}
+   if(!bid){bid='c-'+uid();made[key]=bid;S.brands.push({id:bid,name:m.brandName,cat:m.cat,keys:[m.brandName],...(ctryOf(t)==='KR'?{ctry:'KR'}:{})})}}
   const id=uid();
   S.coupons.push({id,brand:bid,title:m.title,...m.c,used:false,source:'muse',verified:false});
   t.coupons.push(id);t.why=t.why||{};t.why[id]='Muse 找到'+(m.notes?'・'+m.notes:'');
@@ -1640,10 +1840,10 @@ const ECATS={shop:{n:'購物',i:'c-disc',c:'#F7E3A1'},food:{n:'餐飲',i:'c-food
 const PER={none:'整段期間',week:'每週（週一起算）',month:'每月',quarter:'每季'};
 const PER_SHORT={none:'',week:'本週',month:'本月',quarter:'本季'};
 const DEF_RATE=0.21;
-const yen=n=>'¥'+Math.round(+n||0).toLocaleString('en-US');
+const yen=n=>CTRY[CC].sym+Math.round(+n||0).toLocaleString('en-US');
 const nt=n=>'NT$'+Math.round(+n||0).toLocaleString('en-US');
 const nt1=n=>'NT$'+(Math.round((+n||0)*10)/10).toLocaleString('en-US');
-const rateOf=t=>+(t&&t.rate)||DEF_RATE;
+const rateOf=t=>+(t&&t.rate)||(ctryOf(t)==='KR'?CTRY.KR.rate:DEF_RATE);
 const tripOf=id=>S.trips.find(t=>t.id===id);
 const toolOf=id=>S.tools.find(t=>t.id===id);
 const ecatIcon=k=>{const c=ECATS[k]||ECATS.other;return `<span class="eico" style="--c:${c.c}">${ico(c.i)}</span>`};
@@ -1657,9 +1857,13 @@ const capKey=(tool,r,date)=>tool.id+'|'+r.id+'|'+periodKey(r.per||'none',date);
 const usedOf=(usage,tool,r,date)=>{const k=capKey(tool,r,date);return k in usage?usage[k]:(r.usedBeforeKey&&r.usedBeforeKey===periodKey(r.per||'none',date)?+r.usedBefore||0:0)};
 // 計算一筆消費在某支付工具能拿到的回饋；commit=true 會累計到額度
 const ruleActive=(r,date,source)=>+r.rate>0&&(!r.via||r.via===(source||''))&&!(r.from&&date<r.from)&&!(r.until&&date>r.until);
-function rewardFor(tool,twd,date,cat,usage,commit,source){
+// 回饋規則適用的國家：規則自己標的 → 範本內建 → 沒標就是日本（舊資料）
+const TPL_CTRY={'tpl-fubonj/base':'JP,KR','tpl-pxpay/voucher':'JP,KR'};
+const ruleCtry=(tool,r)=>String(r.ctry||TPL_CTRY[tool.id+'/'+r.id]||'JP').split(',');
+function rewardFor(tool,twd,date,cat,usage,commit,source,c='JP'){
  let total=0,voucher=0;const parts=[];
  for(const r of tool.rules||[]){
+  if(!ruleCtry(tool,r).includes(c))continue;
   if(!ruleActive(r,date,source))continue;
   if(r.cats&&r.cats.length&&!r.cats.includes(cat))continue;
   if(r.needReg&&!r.regDone){parts.push({r,amt:0,why:'未登錄'});continue}
@@ -1679,7 +1883,7 @@ function quotaOf(tool,r,usage,date){
  const left=+r.cap?Math.max(0,+r.cap-usedOf(usage,tool,r,date)):Infinity;
  return{left,spend:left/pct,perTx:+r.capTx?+r.capTx/pct:Infinity,min:+r.min||0,ended:!!(r.until&&date>r.until),notYet:!!(r.from&&date<r.from)};
 }
-const yenOf=(twd,rt,up)=>'¥'+(up?Math.ceil(twd/rt):Math.floor(twd/rt)).toLocaleString('en-US');
+const yenOf=(twd,rt,up)=>CTRY[CC].sym+(up?Math.ceil(twd/rt):Math.floor(twd/rt)).toLocaleString('en-US');
 function quotaTxt(q,rt){
  if(q.ended)return{big:'已結束',sub:''};
  if(q.notYet)return{big:'未開始',sub:''};
@@ -1691,7 +1895,7 @@ function quotaTxt(q,rt){
 function ledgerCalc(excludeId){
  const usage={},res={};
  const ex=S.expenses.filter(e=>e.id!==excludeId).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
- for(const e of ex){const tool=toolOf(e.tool);if(!tool)continue;res[e.id]=rewardFor(tool,e.amount*rateOf(tripOf(e.tripId)),e.date,e.cat,usage,true,e.source)}
+ for(const e of ex){const tool=toolOf(e.tool);if(!tool)continue;res[e.id]=rewardFor(tool,e.amount*rateOf(tripOf(e.tripId)),e.date,e.cat,usage,true,e.source,ctryOf(tripOf(e.tripId)))}
  return{usage,res};
 }
 const TPL=[
@@ -1740,9 +1944,9 @@ function toolCard(tool,usage,date,rt){
   <div class="acts">${outdated?`<button class="btn-lil" data-tplup="${tool.id}" style="min-height:40px">範本有更新，套用</button>`:''}<button class="ghost" data-tooledit="${tool.id}">編輯</button>${tool.verified?'':`<button class="ghost" data-toolok="${tool.id}">確認無誤</button>`}</div></div>`;
 }
 // 「還能刷多少」總覽：每條有效規則換算成日圓
-function quotaBoard(usage,date,rt){
+function quotaBoard(usage,date,rt,c='JP'){
  const rows=[];
- for(const tool of S.tools)for(const r of tool.rules||[]){if(!(+r.rate>0))continue;const q=quotaOf(tool,r,usage,date);if(!q||q.ended)continue;rows.push({tool,r,q,reg:!r.needReg||r.regDone})}
+ for(const tool of S.tools)for(const r of tool.rules||[]){if(!(+r.rate>0)||!ruleCtry(tool,r).includes(c))continue;const q=quotaOf(tool,r,usage,date);if(!q||q.ended)continue;rows.push({tool,r,q,reg:!r.needReg||r.regDone})}
  if(!rows.length)return '';
  rows.sort((a,b)=>(b.reg-a.reg)||(b.r.rate-a.r.rate));
  return `<div class="sec"><h2>還能刷<em>多少</em></h2><span class="note">${md(date)}・匯率 ${rt}</span></div><div class="card qbox">`+rows.map(({tool,r,q,reg})=>{const t=quotaTxt(q,rt),full=q.left<=0;
@@ -1770,6 +1974,7 @@ function taxGroups(exps){
 function taxSum(G){const ok=G.filter(g=>g.ok),cnt=st=>ok.filter(g=>g.st===st).length;
  return{ok,est:ok.reduce((s,g)=>s+g.refund,0),got:ok.filter(g=>g.st==='done').reduce((s,g)=>s+g.refund,0),cnt,next:TR.find(s=>s!=='done'&&cnt(s))}}
 function taxBox(t,ex){
+ if(ctryOf(t)!=='JP')return ''; // 韓國退稅之後另做
  const G=taxGroups(ex);if(!G.length)return '';
  const{est,got,cnt,next}=taxSum(G);
  const guide={pending:`出境時（${md(t.end)}）在機場出境審查前的海關，出示護照讓海關確認商品要帶出日本。要在購買後 90 天內完成，沒確認就不會退。`,
@@ -1801,13 +2006,13 @@ function trAdvance(list){const old=list.map(e=>[e,e.tr]);list.forEach(e=>{e.tr=T
 function renderLedger(){
  const ts=sortedTrips();
  if(!ts.length){$('#lgTrips').innerHTML='';$('#lgBody').innerHTML=`<div class="card hello"><p>先新增一趟旅行，才能開始記帳。</p><div class="btns"><button class="btn-pri" data-newtrip>新增旅行 ${ico('i-arrow')}</button></div></div>`;return}
- const t=lgTrip();lgSel=t.id;
+ const t=lgTrip();lgSel=t.id;CC=ctryOf(t);
  $('#lgTrips').innerHTML=ts.length>1?ts.map(x=>`<button class="chip${x.id===t.id?' on':''}" data-lgtrip="${x.id}">${esc(x.name)}</button>`).join(''):'';
  const ex=S.expenses.filter(e=>e.tripId===t.id),{usage,res}=ledgerCalc();
  const total=ex.reduce((s,e)=>s+ +e.amount,0),saved=ex.reduce((s,e)=>s+(+e.saved||0),0),taxS=taxSum(taxGroups(ex));
  const reward=ex.reduce((s,e)=>s+(res[e.id]?.net||0),0);
  const bud=+t.budget,over=bud&&total>bud;
- const todos=regTodos(),nowIso=new Date().toISOString().slice(0,16);
+ const todos=regTodos().filter(({t:tl,r})=>ruleCtry(tl,r).includes(CC)),nowIso=new Date().toISOString().slice(0,16);
  const byCat=Object.keys(ECATS).map(k=>({k,v:ex.filter(e=>e.cat===k).reduce((s,e)=>s+ +e.amount,0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
  const max=byCat[0]?.v||1;
  const days={};ex.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
@@ -1819,10 +2024,10 @@ function renderLedger(){
    <div class="cd"><b>${yen(total)}</b></div>
    <p class="sub">≈ ${nt(total*rateOf(t))}・${ex.length} 筆</p>
    ${bud?`<div class="bud${over?' over':''}"><i style="width:${Math.min(100,total/bud*100)}%"></i></div><p class="budtx">${over?`<b class="soon">超出預算 ${yen(total-bud)}</b>`:`預算 ${yen(bud)}，還剩 ${yen(bud-total)}`}</p>`:''}
-   <div class="pstats"><div><b>${nt(reward)}</b><small>支付淨回饋</small></div><div><b>${yen(saved)}</b><small>優惠券省下</small></div><div><b>${yen(taxS.est)}</b><small>預估退稅</small></div></div>
+   <div class="pstats"><div><b>${nt(reward)}</b><small>支付淨回饋</small></div><div><b>${yen(saved)}</b><small>優惠券省下</small></div>${CC==='JP'?`<div><b>${yen(taxS.est)}</b><small>預估退稅</small></div>`:''}</div>
   </div>
   <button class="btn-pri" data-addexp style="width:100%">＋ 記一筆</button>
-  ${quotaBoard(usage,refDate(t),rateOf(t))}
+  ${quotaBoard(usage,refDate(t),rateOf(t),CC)}
   ${byCat.length?`<div class="sec"><h2>花在<em>哪裡</em></h2></div>${byCat.map(c=>`<div class="cbar"><span class="cl">${ecatIcon(c.k)}${ECATS[c.k].n}</span><span class="ct"><i style="width:${c.v/max*100}%"></i></span><span class="cv">${yen(c.v)}<small>${Math.round(c.v/total*100)}%</small></span></div>`).join('')}`:''}
   ${taxBox(t,ex)}
   <div class="sec"><h2>支付<em>額度</em></h2><span class="note">${md(refDate(t))} 為準</span></div>
@@ -1833,31 +2038,31 @@ function renderLedger(){
     return `<button class="exp" data-exp="${e.id}">${ecatIcon(e.cat)}<span class="tx"><b>${esc(e.store||ECATS[e.cat]?.n||'消費')}</b><small>${tl?esc(tl.name.replace(/（.*?）/,'')):(e.tool?'已刪除的支付工具':'現金')}${e.source?'・'+esc(e.source):''}${r&&r.voucher?`・樂購券 ${nt1(r.voucher)}`:''}${e.taxFree?'・退稅 '+TRN[e.tr||'pending']:''}${+e.saved?`・券省 ${yen(e.saved)}`:''}${e.note?'・'+esc(e.note):''}</small></span><span class="amt">${yen(e.amount)}${r&&r.net?`<small class="note" style="display:block">${r.net>0?'+':''}${nt1(r.net)}</small>`:''}</span></button>`}).join('')}).join('')}
   <details class="demo" style="margin-top:18px"><summary style="font-weight:800;min-height:28px">預算、匯率與匯出</summary>
    <form id="lgSet" style="display:grid;gap:10px;margin-top:10px">
-    <div class="row2"><label class="fl">預算（日圓）<input id="lgBudget" type="number" inputmode="numeric" min="0" value="${bud||''}" placeholder="例：100000"></label>
-    <label class="fl">匯率（1 日圓＝台幣）<input id="lgRate" type="number" inputmode="decimal" step="0.0001" min="0" value="${rateOf(t)}"></label></div>
-    <p class="note">預設 ${DEF_RATE} 只是估算，請改成實際刷卡或換匯的匯率。</p>
+    <div class="row2"><label class="fl">預算（${CTRY[CC].cur}）<input id="lgBudget" type="number" inputmode="numeric" min="0" value="${bud||''}" placeholder="例：100000"></label>
+    <label class="fl">匯率（1 ${CTRY[CC].cur}＝台幣）<input id="lgRate" type="number" inputmode="decimal" step="0.0001" min="0" value="${rateOf(t)}"></label></div>
+    <p class="note">預設 ${rateOf({country:CC})} 只是估算，請改成實際刷卡或換匯的匯率。</p>
     <div class="btns"><button class="btn-pri">儲存</button><button type="button" class="ghost" id="lgCsv">匯出 CSV</button></div>
    </form>
   </details>`;
 }
 function openExpForm(e,preset={}){
  const ts=sortedTrips();if(!ts.length)return toast('請先新增旅行');
- const t=tripOf(e?.tripId||preset.tripId)||lgTrip();
+ const t=tripOf(e?.tripId||preset.tripId)||lgTrip();CC=ctryOf(t);
  ed=e?{...e}:{id:null,tripId:t.id,date:refDate(t),amount:'',cat:preset.cat||'shop',tool:S.lastTool&&toolOf(S.lastTool)?S.lastTool:'',source:S.lastTool&&toolOf(S.lastTool)?S.lastSource||'':'',store:preset.store||'',note:'',taxFree:false,couponId:'',saved:''};
  sheetStore=null;openTripId=null;draft=null;
  const cps=S.coupons.filter(c=>t.coupons.includes(c.id)&&(!c.used||c.id===ed.couponId));
- const names=[...new Set(brands().map(short).concat(stores.map(s=>s.name)))];
+ const names=[...new Set(brands().filter(b=>bCtry(b)===CC).map(short).concat(stores.map(s=>s.name)))];
  $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${esc(t.name)}</p><h2>${e?'編輯<em>記帳</em>':'記一<em>筆</em>'}</h2></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
  <form class="pb" id="expForm" style="display:grid;gap:14px">
-  <div><div class="amtin"><span>¥</span><input id="eAmt" type="number" inputmode="decimal" min="1" step="1" required value="${esc(ed.amount)}" placeholder="0" aria-label="金額（日圓）"></div><p id="eTwd" class="hand" style="margin-top:4px"></p></div>
+  <div><div class="amtin"><span id="eSym">${CTRY[CC].sym}</span><input id="eAmt" type="number" inputmode="decimal" min="1" step="1" required value="${esc(ed.amount)}" placeholder="0" aria-label="金額"></div><p id="eTwd" class="hand" style="margin-top:4px"></p></div>
   <div class="fl">類別<div class="chips">${Object.entries(ECATS).map(([k,v])=>`<button type="button" class="chip${ed.cat===k?' on':''}" data-ecat="${k}">${ico(v.i)}${v.n}</button>`).join('')}</div></div>
   <div class="fl">付款方式（依回饋排序）<div class="rec" id="eRec"></div></div>
   <label class="fl">店家／項目<input id="eStore" list="eStores" value="${esc(ed.store)}" placeholder="例：唐吉訶德 淺草店"><datalist id="eStores">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
   <div class="row2"><label class="fl">日期<input id="eDate" type="date" required value="${ed.date}"></label><label class="fl">旅行<select id="eTrip">${ts.map(x=>`<option value="${x.id}"${x.id===t.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
-  <div class="trform"><label class="tf"><input type="checkbox" id="eTax"${ed.taxFree?' checked':''}>要辦退稅（結帳時有出示護照）</label>
+  <div class="trform"${CC==='JP'?'':' hidden'}><label class="tf"><input type="checkbox" id="eTax"${ed.taxFree?' checked':''}>要辦退稅（結帳時有出示護照）</label>
    <div id="eTaxMore"${ed.taxFree?'':' hidden'}><div class="row2"><label class="fl">稅率<select id="eRate"><option value="10"${taxRate(ed)===10?' selected':''}>10%（一般商品）</option><option value="8"${taxRate(ed)===8?' selected':''}>8%（食品、飲料）</option></select></label>
    <label class="fl">進度<select id="eTr">${TR.map(k=>`<option value="${k}"${(ed.tr||'pending')===k?' selected':''}>${TRN[k]}</option>`).join('')}</select></label></div><p class="note" id="eTaxHint"></p></div></div>
-  <div class="row2"><label class="fl">用了優惠券<select id="eCp"><option value="">沒有</option>${cps.map(c=>`<option value="${c.id}"${c.id===ed.couponId?' selected':''}>${esc(short(brandOf(c.brand))+'：'+c.title)}</option>`).join('')}</select></label><label class="fl">券省下（日圓）<input id="eSaved" type="number" inputmode="numeric" min="0" value="${esc(ed.saved)}"></label></div>
+  <div class="row2"><label class="fl">用了優惠券<select id="eCp"><option value="">沒有</option>${cps.map(c=>`<option value="${c.id}"${c.id===ed.couponId?' selected':''}>${esc(short(brandOf(c.brand))+'：'+c.title)}</option>`).join('')}</select></label><label class="fl">券省下（<span id="eCur">${CTRY[CC].cur}</span>）<input id="eSaved" type="number" inputmode="numeric" min="0" value="${esc(ed.saved)}"></label></div>
   <label class="fl">備註<input id="eNote" value="${esc(ed.note)}"></label>
   <button class="btn-pri">${e?'儲存':'記下來'}</button>
   ${e?`<button type="button" class="ghost" data-delexp="${e.id}" style="justify-self:start">刪除這筆</button>`:''}
@@ -1867,13 +2072,16 @@ function openExpForm(e,preset={}){
 function expRec(){
  if(!ed||!$('#eRec'))return;
  const amt=+$('#eAmt').value||0,t=tripOf($('#eTrip').value)||lgTrip(),twd=amt*rateOf(t),date=$('#eDate').value||refDate(t);
+ CC=ctryOf(t);$('#eSym').textContent=CTRY[CC].sym;$('#eCur').textContent=CTRY[CC].cur;
+ // 韓國旅行先不追蹤退稅（日本規則不適用）
+ $('.trform').hidden=CC!=='JP';if(CC!=='JP')$('#eTax').checked=false;
  $('#eTwd').textContent=amt?`≈ ${nt(twd)}（匯率 ${rateOf(t)}）`:'';
  if($('#eTaxHint')){const on=$('#eTax').checked;$('#eTaxMore').hidden=!on;if(on){const r=+$('#eRate').value,st=normStore($('#eStore').value),d=$('#eDate').value;
   const same=S.expenses.filter(x=>x.taxFree&&x.id!==ed.id&&x.date===d&&st&&normStore(x.store)===st).reduce((s,x)=>s+exclOf(x),0),excl=amt*100/(100+r)+same;
   $('#eTaxHint').innerHTML=amt?`預估退 ${yen(amt*r/(100+r))}。${!st?'請填店家，同店同日才能合併計算。':excl>=5000?`這家今天稅前合計 ${yen(excl)}，符合退稅。`:`<span class="soon">這家今天稅前合計 ${yen(excl)}，未滿 ¥5,000 不能退。</span>`}`:''}}
  const {usage}=ledgerCalc(ed.id);
  const opts=[{id:'',src:'',name:'現金',r:{net:0,total:0,voucher:0,fee:0,parts:[]}}];
- for(const x of S.tools)for(const s of (x.sources&&x.sources.length?x.sources:['']))opts.push({id:x.id,src:s,name:x.name.replace(/（.*?）/,'')+(s?'・'+s:''),r:rewardFor(x,twd,date,ed.cat,{...usage},false,s)});
+ for(const x of S.tools)for(const s of (x.sources&&x.sources.length?x.sources:['']))opts.push({id:x.id,src:s,name:x.name.replace(/（.*?）/,'')+(s?'・'+s:''),r:rewardFor(x,twd,date,ed.cat,{...usage},false,s,CC)});
  if(amt)opts.sort((a,b)=>b.r.net-a.r.net||b.r.voucher-a.r.voucher);
  const bestNet=amt?opts[0].r.net:0;
  $('#eRec').innerHTML=opts.map(o=>{const why=o.r.parts.filter(p=>p.why).map(p=>`${p.r.label}${p.why}`).join('、');
@@ -1888,13 +2096,13 @@ function saveExp(){
  if(isNew){ed.id=uid();ed.createdAt=Date.now();S.expenses.push(ed)}else{const i=S.expenses.findIndex(x=>x.id===ed.id);S.expenses[i]=ed}
  const cp=ed.couponId&&S.coupons.find(c=>c.id===ed.couponId);let note='';if(cp&&!cp.used){cp.used=true;note='，券已標記使用'}
  S.lastTool=ed.tool;S.lastSource=ed.source||'';lgSel=ed.tripId;
- const id=ed.id;ed=null;closeSheet();all();
+ const id=ed.id;CC=ctryOf(tripOf(ed.tripId));ed=null;closeSheet();all();
  const r=ledgerCalc().res[id];
  toast(`已記 ${yen(amount)}${r&&r.net?`，回饋 ${nt1(r.net)}`:''}${note}`,()=>{S=JSON.parse(snap);save();all()});
 }
 function exportCsv(){
  const t=lgTrip(),{res}=ledgerCalc(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
- const rows=[['日期','類別','店家／項目','金額(JPY)','約台幣','付款方式','扣款來源','回饋(NT$)','樂購券(NT$)','手續費(NT$)','退稅進度','預估退稅(JPY)','券省下(JPY)','備註']].concat(S.expenses.filter(e=>e.tripId===t.id).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=res[e.id];return [e.date,ECATS[e.cat]?.n||'',e.store,e.amount,Math.round(e.amount*rateOf(t)),toolOf(e.tool)?.name||'現金',e.source||'',r?Math.round(r.total*10)/10:0,r?Math.round(r.voucher*10)/10:0,r?Math.round(r.fee*10)/10:0,e.taxFree?TRN[e.tr||'pending']:'',e.taxFree?Math.floor(refundOf(e)):'',e.saved||'',e.note]}));
+ const rows=[['日期','類別','店家／項目',`金額(${CTRY[CC].code})`,'約台幣','付款方式','扣款來源','回饋(NT$)','樂購券(NT$)','手續費(NT$)','退稅進度',`預估退稅(${CTRY[CC].code})`,`券省下(${CTRY[CC].code})`,'備註']].concat(S.expenses.filter(e=>e.tripId===t.id).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const r=res[e.id];return [e.date,ECATS[e.cat]?.n||'',e.store,e.amount,Math.round(e.amount*rateOf(t)),toolOf(e.tool)?.name||'現金',e.source||'',r?Math.round(r.total*10)/10:0,r?Math.round(r.voucher*10)/10:0,r?Math.round(r.fee*10)/10:0,e.taxFree?TRN[e.tr||'pending']:'',e.taxFree?Math.floor(refundOf(e)):'',e.saved||'',e.note]}));
  const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${t.name}-記帳.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已匯出 CSV')}catch(e){toast('這裡無法下載檔案')}
 }
@@ -1917,6 +2125,7 @@ function renderToolForm(){
    <label class="fl">規則名稱<input class="rLabel" value="${esc(r.label)}" placeholder="例：實體消費加碼"></label>
    <div class="row3"><label class="fl">回饋 %<input class="rRate" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(r.rate)}"></label><label class="fl">單筆門檻 NT$<input class="rMin" type="number" inputmode="numeric" min="0" value="${esc(r.min)}"></label><label class="fl">單筆上限 NT$<input class="rCapTx" type="number" inputmode="numeric" min="0" value="${esc(r.capTx)}"></label></div>
    <div class="row2"><label class="fl">回饋上限 NT$<input class="rCap" type="number" inputmode="numeric" min="0" value="${esc(r.cap)}"></label><label class="fl">上限計算<select class="rPer">${Object.entries(PER).map(([k,v])=>`<option value="${k}"${(r.per||'none')===k?' selected':''}>${v}</option>`).join('')}</select></label></div>
+   <label class="fl">適用國家<select class="rCtry">${[['JP','日本'],['KR','韓國'],['JP,KR','日本和韓國']].map(([v,n])=>`<option value="${v}"${ruleCtry(x,r).join(',')===v?' selected':''}>${n}</option>`).join('')}</select></label>
    <label class="fl">只限這個扣款來源（留空＝不限）<input class="rVia" list="srcList" value="${esc(r.via||'')}" placeholder="例：國泰世華帳戶"></label>
    <div class="row2"><label class="fl">活動開始<input class="rFrom" type="date" value="${esc(r.from||'')}"></label><label class="fl">活動結束<input class="rUntil" type="date" value="${esc(r.until||'')}"></label></div>
    <div class="row2"><label class="tf"><input type="checkbox" class="rRound"${r.round?' checked':''}>回饋四捨五入到個位</label><label class="tf"><input type="checkbox" class="rNoNet"${r.noNet?' checked':''}>不算現金（如樂購券）</label></div>
@@ -1940,7 +2149,7 @@ function readToolForm(){
  x.rules=[...document.querySelectorAll('[data-ri]')].map(el=>{const g=s=>el.querySelector(s),old=x.rules[+el.dataset.ri]||{},per=g('.rPer').value,used=n(g('.rUsed').value);
   return{...old,label:g('.rLabel').value.trim(),rate:n(g('.rRate').value),min:n(g('.rMin').value),capTx:n(g('.rCapTx').value),cap:n(g('.rCap').value),per,
    usedBefore:used,usedBeforeKey:used!==''&&used!==(old.usedBefore??'')||!old.usedBeforeKey?periodKey(per,today()):old.usedBeforeKey,
-   via:g('.rVia').value.trim(),from:g('.rFrom').value,until:g('.rUntil').value,round:g('.rRound').checked,noNet:g('.rNoNet').checked,
+   ctry:g('.rCtry').value,via:g('.rVia').value.trim(),from:g('.rFrom').value,until:g('.rUntil').value,round:g('.rRound').checked,noNet:g('.rNoNet').checked,
    cats:[...el.querySelectorAll('.rCat:checked')].map(c=>c.value),needReg:g('.rReg').checked,regDone:g('.rRegDone').checked,regAt:g('.rRegAt').value,note:g('.rNote').value.trim()}});
 }
 function saveTool(){
@@ -1976,7 +2185,7 @@ function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.cl
 document.querySelectorAll('nav.bar button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 
 document.body.addEventListener('click',e=>{
- const t=e.target.closest('[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-trall],[data-trgrp],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave],[data-staff],#staffX,#openSync,#syChip,#syNow,#syOut,#syLogin,#sySignup');if(!t)return;
+ const t=e.target.closest('[data-ctry],[data-use],[data-delc],[data-delw],[data-show],[data-trip],[data-newtrip],#demoTrip,[data-city],#tMatch,[data-addsg],[data-rmtrip],[data-edittrip],[data-deltrip],[data-backup],#bkLater,#bkExport,#bkCopy,#bkRead,#bkMerge,#bkReplace,#museCopy,#museRead,#museAdd,[data-verify],[data-addexp],[data-exp],[data-ecat],[data-tool],[data-delexp],[data-lgtrip],[data-golg],[data-regdone],[data-trall],[data-trgrp],[data-tooledit],[data-toolok],[data-tooldel],[data-rdel],#rAdd,#tplLoad,#lgCsv,[data-tplup],[data-libb],[data-libsave],[data-staff],#staffX,#openSync,#syChip,#syNow,#syOut,#syLogin,#sySignup');if(!t)return;
  const ds=t.dataset;
  if(t.id==='openSync'||t.id==='syChip')return openSync();
  if(t.id==='syNow')return syncNow();
@@ -2001,7 +2210,9 @@ document.body.addEventListener('click',e=>{
  if(t.id==='demoTrip')return demoTrip();
  if('newtrip' in ds)return openTripForm();
  if(ds.trip)return openTrip(ds.trip);
- if(ds.city){e.preventDefault();const c=ds.city,i=draft.dest.indexOf(c);i<0?draft.dest.push(c):draft.dest.splice(i,1);t.classList.toggle('on',i<0);if(draftSug.length)renderSug();return}
+ if(ds.ctry){e.preventDefault();if(!draft||ctryOf(draft)===ds.ctry)return;draft.country=ds.ctry;draft.dest=[CTRY[ds.ctry].cities[0]];
+  document.querySelectorAll('#tCtry .chip').forEach(c=>c.classList.toggle('on',c.dataset.ctry===ds.ctry));$('#tDest').innerHTML=cityChips();renderSug();return}
+ if(ds.city){e.preventDefault();const c=ds.city,i=draft.dest.indexOf(c);i<0?draft.dest.push(c):draft.dest.splice(i,1);t.classList.toggle('on',i<0);renderSug();return}
  if(t.id==='tMatch')return renderSug();
  if(ds.addsg){const tr=S.trips.find(x=>x.id===openTripId),s=$('#pane')._more[+ds.addsg],id=adopt(s);tr.coupons.push(id);tr.why=tr.why||{};tr.why[id]=s.why;all();toast('已加入這趟旅行');return}
  if(ds.rmtrip){const tr=S.trips.find(x=>x.id===openTripId),i=tr.coupons.indexOf(ds.rmtrip);tr.coupons.splice(i,1);all();toast('已移出這趟旅行',()=>{tr.coupons.splice(i,0,ds.rmtrip);all()});return}
@@ -2015,7 +2226,7 @@ document.body.addEventListener('click',e=>{
   nw.rules.forEach(r=>{const o=(old.rules||[]).find(x=>x.id===r.id);if(o)Object.assign(r,{regDone:o.regDone,usedBefore:o.usedBefore,usedBeforeKey:o.usedBeforeKey})});
   S.tools[i]=nw;all();toast('已套用新範本，登錄狀態與本期已用額度已保留',()=>{S.tools[i]=old;all()});return}
  if(ds.delexp){const i=S.expenses.findIndex(x=>x.id===ds.delexp),[x]=S.expenses.splice(i,1);ed=null;closeSheet();all();toast('已刪除這筆',()=>{S.expenses.splice(i,0,x);all()});return}
- if(ds.lgtrip){lgSel=ds.lgtrip;renderLedger();return}
+ if(ds.lgtrip){lgSel=ds.lgtrip;pickTrip(ds.lgtrip);renderLedger();return}
  if(ds.golg){lgSel=ds.golg;closeSheet();showTab('t-ledger');return}
  if(ds.trall){const[tid,st]=ds.trall.split('|'),ok=new Set(taxGroups(S.expenses.filter(x=>x.tripId===tid)).filter(g=>g.ok&&g.st===st).flatMap(g=>g.list.map(x=>x.id)));
   const L=S.expenses.filter(x=>ok.has(x.id)&&(x.tr||'pending')===st),undo=trAdvance(L);all();toast(`${L.length} 筆改成「${TRN[TR[TR.indexOf(st)+1]]}」`,()=>{undo();all()});return}
@@ -2051,18 +2262,20 @@ document.body.addEventListener('submit',e=>{const id=e.target.id;
   addWishes(L,s.brand?s.brand.id:s.cat&&s.cat!=='other'?'cat:'+s.cat:'any');all();toast(`已加入 ${L.length} 項`,()=>{S.wishes.splice(-L.length);all()})}
  if(id==='toolForm'){e.preventDefault();saveTool()}
  if(id==='lgSet'){e.preventDefault();const t=lgTrip();t.budget=Math.max(0,Math.round(+$('#lgBudget').value||0))||'';const r=+$('#lgRate').value;if(r>0)t.rate=r;all();toast('已儲存預算與匯率')}});
-document.body.addEventListener('input',e=>{if(['eAmt','eDate','eTax','eRate','eStore'].includes(e.target.id))expRec()});
+let sugT;
+document.body.addEventListener('input',e=>{if(['eAmt','eDate','eTax','eRate','eStore'].includes(e.target.id))expRec();
+ if(e.target.id==='tText'&&draft){clearTimeout(sugT);sugT=setTimeout(()=>{if(draft&&$('#tSug'))renderSug()},500)}});
 
 $('#cpForm').onsubmit=async e=>{e.preventDefault();
  const f=$('#cpImg').files[0];let img='';if(f){try{img=await shrink(f)}catch(x){toast('圖片讀不到，先不附圖')}}
  let brand=$('#cpBrand').value;
  if(brand==='__new'){const name=$('#cpNewName').value.trim();if(!name){toast('請輸入店名');$('#cpNewName').focus();return}
   // 店名其實是內建品牌（例如打了「唐吉訶德」）就直接用內建的，不另外建
-  const hit=match({name}).brand||brands().find(b=>b.name===name);
-  if(hit)brand=hit.id;else{brand='c-'+uid();S.brands.push({id:brand,name,cat:$('#cpNewCat').value,keys:[name]})}}
+  const hit=match({name},$('#cpNewCtry').value).brand||brands().find(b=>b.name===name&&bCtry(b)===$('#cpNewCtry').value);
+  if(hit)brand=hit.id;else{brand='c-'+uid();S.brands.push({id:brand,name,cat:$('#cpNewCat').value,keys:[name],...($('#cpNewCtry').value==='KR'?{ctry:'KR'}:{})})}}
  S.coupons.push({id:uid(),brand,title:$('#cpTitle').value.trim(),code:$('#cpCode').value.trim(),exp:$('#cpExp').value,note:$('#cpNote').value.trim(),img,used:false});
  e.target.reset();fillSelects();all();toast('已加入優惠券')};
-$('#cpBrand').addEventListener('change',e=>{const on=e.target.value==='__new';$('#cpNewWrap').hidden=!on;if(on)$('#cpNewName').focus()});
+$('#cpBrand').addEventListener('change',e=>{const on=e.target.value==='__new';$('#cpNewWrap').hidden=!on;if(on){$('#cpNewCtry').value=hereCtry();$('#cpNewName').focus()}});
 let wPicked=false;
 $('#wText').addEventListener('input',()=>{if(!wPicked){const L=splitW($('#wText').value);$('#wTarget').value=L.length?guessTarget(L[0]):'any'}});
 $('#wTarget').addEventListener('change',()=>{wPicked=true});
@@ -2076,6 +2289,7 @@ $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({
 autoTools();save();
 fillSelects();renderHome();renderCp();renderLib();renderCards();renderW();renderPick();renderLedger();
 $('#libQ').addEventListener('input',renderLib);
+$('#libCtry').onclick=e=>{const b=e.target.closest('[data-libc]');if(!b)return;libC=b.dataset.libc;renderLib();renderCards()};
 $('#cardChips').onclick=e=>{const b=e.target.closest('[data-cardf]');if(b){cardF=b.dataset.cardf;cardOpen=true;renderCards()}};
 $('#cardList').addEventListener('toggle',e=>{if(e.target.matches('details'))cardOpen=e.target.open},true);
 if(!S.onb)showOnb();
