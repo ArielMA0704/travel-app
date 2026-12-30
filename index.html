@@ -257,6 +257,10 @@ form .btn-pri{width:100%}
 .wi span{flex:1;font-weight:700}
 .wi small{display:block;font:600 16px/1.1 var(--hand);color:var(--sage)}
 .wi.done span{text-decoration:line-through;color:var(--mut)}
+.wi label{display:block;cursor:pointer}
+.wi .wt{appearance:none;-webkit-appearance:none;display:inline-block;field-sizing:content;width:auto;max-width:100%;min-height:0;margin-top:2px;padding:0 18px 0 0;border:0;border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%235E7F4F' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") right center/12px no-repeat;font:600 16px/1.2 var(--hand);color:var(--sage);cursor:pointer}
+.wrow{display:flex;gap:8px;align-items:center}.wrow input{flex:1 1 auto;width:auto;min-width:0}.wrow button{flex:none;width:auto;min-height:46px;padding:0 18px}
+.pick{margin-top:12px}.pick .chips{margin-top:8px}.allcp>summary{font-weight:800;min-height:36px;display:flex;align-items:center}.allcp .note{margin-top:10px}
 .x{color:var(--mut);font-size:22px;width:40px;height:40px;flex:none}
 
 /* 底部導覽 */
@@ -521,11 +525,10 @@ a.ghost{text-decoration:none;color:inherit}
   </div>
   <p id="status" class="hand">準備好了</p>
   <div id="demoBox" class="demo" hidden><p id="demoMsg"></p><div class="chips" id="demoChips"></div></div>
+  <div id="hereHint"></div>
+  <div class="pick"><input id="manQ" type="search" placeholder="沒看到你在的店？輸入店名，例：3COINS、唐吉" autocomplete="off" enterkeyhint="search" aria-label="搜尋店名"><div class="chips" id="manRes"></div></div>
   <div class="sec"><h2>附近的店</h2><span class="note" id="srcNote"></span></div>
   <div id="stores"><div class="empty">按上面的按鈕開始。</div></div>
-  <details class="demo"><summary style="font-weight:800;min-height:28px">清單裡沒有這間店？手動選品牌</summary>
-   <div style="display:flex;gap:8px;margin-top:10px"><select id="manBrand" style="flex:1"></select><button id="manGo" class="btn-pri" style="min-height:46px;padding:0 16px">看優惠</button></div>
-  </details>
  </div></section>
 
  <section class="tab" id="t-ledger"><div class="wrap">
@@ -570,13 +573,12 @@ a.ghost{text-decoration:none;color:inherit}
 
  <section class="tab" id="t-wish"><div class="wrap">
   <header class="top"><p class="kick" id="wCount"></p><h1>想買<em>清單</em><svg class="dash"><use href="#i-dash"/></svg></h1></header>
-  <details class="addbox"><summary>＋ 加入想買的東西</summary>
-   <form class="add tape" id="wForm" style="--tp:var(--tape-yellow)">
-    <label>想買什麼<input id="wText" required placeholder="例：合利他命 EX Plus"></label>
-    <label>在哪裡提醒我<select id="wTarget"></select></label>
-    <button class="btn-pri">加入清單</button>
-   </form>
-  </details>
+  <form class="add tape" id="wForm" style="--tp:var(--tape-yellow);margin-bottom:16px">
+   <div class="wrow"><input id="wText" placeholder="想買什麼？例：合利他命、KitKat 抹茶" autocomplete="off" enterkeyhint="done" aria-label="想買什麼"><button class="btn-pri">加入</button></div>
+   <label>在哪裡提醒（依名稱自動判斷，可以改）<select id="wTarget"></select></label>
+   <p class="note">一次加好幾項：用「、」或逗號隔開。</p>
+   <div class="chips" id="wQuick"></div>
+  </form>
   <div class="nb" id="wList"></div>
  </div></section>
 
@@ -803,7 +805,27 @@ const save=quiet=>{if(!quiet&&stamp()&&syOn()){SY.dirty=true;sySave();syLater();
 
 const brands=()=>BRANDS.concat(S.brands);
 const brandOf=id=>brands().find(b=>b.id===id);
-const targetLabel=t=>t.startsWith('cat:')?'任何'+CATS[t.slice(4)]:(brandOf(t)?.name||'已刪除的品牌');
+const targetLabel=t=>t==='any'?'任何店':t.startsWith('cat:')?'任何'+CATS[t.slice(4)]:(brandOf(t)?.name||'已刪除的品牌');
+const targetOpts=sel=>{const o=(v,n)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(n)}</option>`;
+ return o('any','任何店')+`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>o('cat:'+k,'任何'+v)).join('')}</optgroup><optgroup label="指定品牌">${brands().map(b=>o(b.id,b.name)).join('')}</optgroup>`
+  +(sel&&sel!=='any'&&!sel.startsWith('cat:')&&!brandOf(sel)?o(sel,'已刪除的品牌'):'')};
+// 想買的東西 → 提醒地點：先找有沒有寫到品牌，再看商品關鍵字，都沒有就是「任何店」
+const WKEYS={drug:['藥','合利他命','アリナミン','面膜','化妝','乳液','防曬','卸妝','洗面','保養','痠痛','貼布','休足','撒隆巴斯','口罩','牙膏','洗髮','護手','唇膏','感冒','eve','維他命','睫毛','粉底','腮紅','眼線','面霜','精華'],
+ disc:['零食','餅乾','巧克力','kitkat','kit kat','糖果','伴手禮','泡麵','抹茶','點心','果凍','咖哩','調味'],
+ elec:['相機','耳機','吹風機','電池','充電','電鍋','刮鬍','switch','遊戲','鏡頭','電動牙刷','美容儀','3c'],
+ fashion:['衣','褲','鞋','外套','包包','帽','襪','裙','heattech'],
+ life:['文具','筆','杯','餐具','收納','毛巾','香氛','保溫瓶','便當盒','雜貨','膠帶'],
+ cvs:['飯糰','布丁','三明治','冰淇淋','啤酒']};
+function guessTarget(txt){
+ const s=String(txt).toLowerCase();
+ const b=brands().find(b=>b.keys.some(k=>{k=String(k).toLowerCase();return !/^[=^]/.test(k)&&k.length>=(/^[\x00-\x7f]+$/.test(k)?3:2)&&s.includes(k)}));
+ if(b)return b.id;
+ for(const[c,ks]of Object.entries(WKEYS))if(ks.concat(CATKEYS[c]||[]).some(k=>s.includes(k.toLowerCase())))return 'cat:'+c;
+ return 'any';
+}
+const splitW=s=>String(s).split(/[、，,;；\n]+/).map(x=>x.trim()).filter(Boolean);
+const addWishes=(L,target)=>L.forEach(t=>S.wishes.push({id:uid(),text:t,target:target||guessTarget(t),done:false}));
+const WQUICK=['合利他命 EX Plus','樂敦眼藥水','EVE 止痛藥','休足時間貼布','面膜','KitKat 抹茶','UNIQLO 發熱衣','零食伴手禮'];
 
 /* ---------- 視覺小工具 ---------- */
 const ico=(id,cls='i')=>`<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -999,15 +1021,20 @@ function openTrip(id){
 }
 
 /* ---------- 到店定位 ---------- */
+// 先看 brand 標籤，再看店名；同一欄有好幾個品牌時取最前面的（「3COINS ルミネエスト新宿店」是 3COINS，不是 LUMINE）
+const keyPos=(f,k)=>{k=String(k||'').toLowerCase();if(!k)return -1;if(k[0]==='=')return f===k.slice(1)?0:-1;if(k[0]==='^')return f.startsWith(k.slice(1))?0:-1;return f.indexOf(k)};
 function match(tags){
- const f=['name','brand','brand:ja','brand:en','name:ja','name:en','name:zh'].map(k=>String(tags[k]||'').toLowerCase().trim()).filter(Boolean);
- const b=brands().find(b=>b.keys.some(k=>keyHit(f,k)));
+ const f=['brand','brand:ja','brand:en','name','name:ja','name:en','name:zh'].map(k=>String(tags[k]||'').toLowerCase().trim());
+ let b=null,best=1e9;
+ for(const x of brands())for(const k of x.keys)f.forEach((v,i)=>{if(!v)return;const p=keyPos(v,k);if(p>=0&&i*1e4+p<best){best=i*1e4+p;b=x}});
+ // 商場裡的餐廳、咖啡店常帶商場名（「タリーズコーヒー ルミネエスト新宿店」），不算那個品牌
+ if(b&&b.cat!=='food'&&/^(restaurant|cafe|fast_food)$/.test(tags.amenity||''))b=null;
  return {brand:b,cat:b?.cat||OSMCAT[tags.shop]||OSMCAT[tags.amenity]||'other'};
 }
 function hits(brand,cat){
  const now=today();
  const cps=brand?S.coupons.filter(c=>c.brand===brand.id&&!c.used&&(!c.exp||c.exp>=now)):[];
- const ws=S.wishes.filter(w=>!w.done&&((brand&&w.target===brand.id)||w.target==='cat:'+cat));
+ const ws=S.wishes.filter(w=>!w.done&&((brand&&w.target===brand.id)||w.target==='cat:'+cat||(w.target==='any'&&cat!=='food')));
  return {cps,ws,lib:brand?libLive(brand.id,now):[]};
 }
 const R=6371e3,RAD=Math.PI/180;
@@ -1030,9 +1057,16 @@ function getPos(){return new Promise((ok,no)=>{
  }catch(e){end(e)}
 })}
 // 公共 Overpass 伺服器可能忙碌或拒絕查詢，依序改用備援伺服器
-const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function overpass(lat,lon){
- const q=`[out:json][timeout:15];(nwr(around:90,${lat},${lon})[name][shop];nwr(around:90,${lat},${lon})[name][amenity~"^(restaurant|cafe|fast_food|pharmacy)$"];);out center 250;`;
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+// 所有品牌關鍵字組成一個正規表示式（Overpass 字串裡反斜線要再跳脫一次）
+const brandRe=()=>[...new Set(brands().flatMap(b=>b.keys).map(k=>String(k).toLowerCase()).filter(k=>k.replace(/^[=^]/,'').length>=2))]
+ .map(k=>{const pre=k[0]==='='?'^':k[0]==='^'?'^':'',suf=k[0]==='='?'$':'',body=(pre?k.slice(1):k).replace(/[.*+?^${}()|[\]\\]/g,'\\\\$&').replace(/"/g,'\\"');return pre+body+suf}).join('|');
+// 回傳 {list：半徑內的店, inside：所在的商場／車站名稱}
+async function overpass(lat,lon,rad){
+ const a=`around:${rad},${lat},${lon}`;
+ // 有收錄的品牌另外用店名／brand 比對，半徑至少 300m：OSM 常漏標 shop，室內定位也常偏很遠
+ const b=`around:${Math.max(rad,300)},${lat},${lon}`,re=brandRe();
+ const q=`[out:json][timeout:20];${re?`nwr(${b})[~"^(name|brand|name:ja|name:en|brand:ja|brand:en)$"~"${re}",i][!railway][!public_transport][!highway][!entrance][amenity!~"^(atm|bank|parking|bicycle_parking|bus_station|post_box|toilets)$"];out center 150;`:''}(nwr(${a})[name][shop];nwr(${a})[name][amenity~"^(restaurant|cafe|fast_food|pharmacy)$"];);out center 400;is_in(${lat},${lon})->.a;(area.a[name][shop~"^(mall|department_store)$"];area.a[name][building~"^(retail|commercial|train_station)$"];area.a[name][railway=station];area.a[name][public_transport=station];);out tags;`;
  let j,last;
  for(const url of OVERPASS){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
@@ -1041,22 +1075,40 @@ async function overpass(lat,lon){
    if(!r.ok)throw new Error('HTTP '+r.status);
    const x=await r.json();
    if(!Array.isArray(x.elements))throw new Error(x.error||x.remark||'格式不符');
+   // 伺服器逾時或記憶體不足時仍回 200，elements 是空的，要換下一台，不能當成「附近沒有店」
+   if(x.remark&&/error|timed out|out of memory|abort/i.test(x.remark))throw new Error(x.remark);
    j=x;break;
   }catch(e){last=e}finally{clearTimeout(t)}
  }
  if(!j)throw last||new Error('overpass');
- return j.elements.map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
-  return{name:e.tags.name,tags:e.tags,la,lo,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).sort((a,b)=>a.d-b.d);
+ const inside=[...new Set(j.elements.filter(e=>e.type==='area'&&e.tags?.name).map(e=>e.tags['name:zh']||e.tags.name))];
+ const seen=new Set(),list=j.elements.filter(e=>e.type!=='area'&&e.tags?.name&&!seen.has(e.type+e.id)&&seen.add(e.type+e.id)).map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,x=(lo-lon)*RAD*Math.cos(lat*RAD)*R,y=(la-lat)*RAD*R;
+  return{name:e.tags.name,tags:e.tags,la,lo,d:Math.round(Math.hypot(x,y)),sx:x,sy:-y}}).filter(s=>isFinite(s.d)).sort((a,b)=>a.d-b.d);
+ return {list,inside};
 }
 async function locate(){
- const go=$('#go');go.disabled=true;$('#demoBox').hidden=true;status('取得位置中…');
+ const go=$('#go');go.disabled=true;$('#demoBox').hidden=true;hereHint('');status('取得位置中…');
  let pos;
  try{pos=await getPos()}catch(e){go.disabled=false;showDemo('這裡拿不到定位（預覽環境會擋住，或你沒有允許定位）。先選一個示範位置試試：');return}
- status(`已定位（誤差約 ${Math.round(pos.accuracy)}m），查詢附近店鋪…`);
+ // 室內 GPS 常偏 50～150m：查詢半徑跟著誤差放大（90～250m），查不到再擴大到 300m
+ const acc=Math.round(pos.accuracy);let rad=Math.round(Math.min(250,Math.max(90,acc*1.5)));
+ status(`已定位（誤差約 ${acc}m），查詢 ${rad}m 內的店…`);
  stores=[];renderStores();showMap(pos.latitude,pos.longitude,pos.accuracy);
- try{stores=await overpass(pos.latitude,pos.longitude);$('#srcNote').textContent='資料：© OpenStreetMap';finish(pos.accuracy)}
- catch(e){showDemo('已取得位置，但查不到店鋪資料（網路或 OSM 伺服器忙）。先用示範位置：');status(mapReady?'地圖是你的位置，店鋪暫時查不到':'已定位，店鋪暫時查不到')}
+ try{
+  let r=await overpass(pos.latitude,pos.longitude,rad);
+  if(!r.list.length&&rad<300){rad=300;status(`附近沒有店鋪資料，擴大到 ${rad}m…`);r=await overpass(pos.latitude,pos.longitude,rad)}
+  stores=r.list;$('#srcNote').textContent='資料：© OpenStreetMap';finish(acc,rad,r.inside)}
+ catch(e){hereHint('已取得位置，但地圖伺服器忙，查不到店鋪。可以在下面直接搜尋店名，或稍後再按一次。');showDemo('也可以先用示範位置看看：');status(mapReady?'地圖是你的位置，店鋪暫時查不到':'已定位，店鋪暫時查不到')}
  go.disabled=false;
+}
+function hereHint(msg){$('#hereHint').innerHTML=msg?`<div class="nocp" style="margin-top:12px"><p>${esc(msg)}</p></div>`:''}
+// 手動找店：比對品牌名稱與關鍵字；都不是就用輸入的店名開抽屜（看「任何店」的清單、記帳）
+function renderPick(){
+ const raw=$('#manQ').value.trim(),q=raw.toLowerCase();
+ if(!q){const L=brands().filter(b=>libLive(b.id,today()).length||S.coupons.some(c=>c.brand===b.id&&!c.used));
+  $('#manRes').innerHTML=L.length?`<details class="allcp"><summary>或直接選有券的店（${L.length} 家）</summary>${Object.entries(CATS).map(([k,v])=>{const G=L.filter(b=>catOf(b)===k);return G.length?`<p class="note">${v}</p><div class="chips">${G.map(b=>`<button class="chip" data-pick="${esc(b.id)}">${esc(short(b))}</button>`).join('')}</div>`:''}).join('')}</details>`:'';return}
+ const L=brands().filter(b=>[b.name,...b.keys].some(k=>String(k).toLowerCase().replace(/^[=^]/,'').includes(q))).slice(0,8);
+ $('#manRes').innerHTML=L.map(b=>`<button class="chip" data-pick="${esc(b.id)}">${esc(short(b))}</button>`).join('')+`<button class="chip" data-pickname="${esc(raw)}">${L.length?'都不是，':''}我在「${esc(raw)}」</button>`;
 }
 function showDemo(msg){
  $('#demoMsg').textContent=msg;
@@ -1069,13 +1121,17 @@ function useDemo(k){
  document.querySelectorAll('#demoChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.d===k));
  $('#srcNote').textContent='示範位置與距離為示意';showMap(la0,lo0,20);finish(20);
 }
-function finish(acc){
+function finish(acc,rad=90,inside=[]){
  stores.forEach(s=>Object.assign(s,match(s.tags)));
  // 最近 12 間，加上範圍內所有認得的品牌店（連鎖店才有券可比對），最多 20 間
  stores=stores.filter((s,i)=>i<12||s.brand).slice(0,20);
  renderStores();
- const n=stores[0];
- if(!n){status('附近 90m 內沒找到店鋪，可以手動選品牌');return}
+ const n=stores[0],tips=[];
+ if(inside.length)tips.push(`你可能在「${inside[0]}」裡面，商場和車站裡的店，地圖資料常常不齊。`);
+ if(acc>50)tips.push(`這次定位誤差約 ${acc}m（室內很常見），距離只能參考。`);
+ if(!n)tips.push(`地圖上 ${rad}m 內沒有店鋪資料。`);
+ if(tips.length)hereHint(tips.join('')+'沒看到你在的店，就在下面輸入店名。');
+ if(!n){status(`附近 ${rad}m 內沒找到店鋪`);return}
  const h=hits(n.brand,n.cat);
  status(`最近的是「${n.name}」，約 ${n.d}m`);
  if(n.d<=Math.max(40,acc)&&(h.cps.length||h.ws.length||h.lib.length)){try{navigator.vibrate?.([80,60,80])}catch(e){}openSheet(n)}
@@ -1221,19 +1277,20 @@ function openSheet(s){
  $('#pane').innerHTML=`<div class="ph"><div class="phx"><p class="kick">${s.d!=null?'距離約 '+s.d+'m':'出示優惠'}</p><h2>${esc(s.name)}</h2><div class="stks">${stk(s.brand,s.cat)}</div></div><button id="close" class="xbtn" aria-label="關閉">✕</button></div>
  <div class="pb"><button class="btn-lil" data-addexp data-store="${esc(s.name)}" data-brand="${esc(s.brand?.id||'')}" style="width:100%;margin-top:4px">＋ 在這裡記一筆</button><h3>可以用的<em>優惠券</em>（${h.cps.length+h.lib.length}）</h3>${h.cps.map(c=>cpCard(c,true)).join('')}${h.lib.map(l=>libCard(l)).join('')}${h.cps.length||h.lib.length?'':noCoupon(s.brand)}
  ${['cvs','food'].includes(catOf(s.brand,s.cat))?'':`<details class="taxnote"><summary>退稅新制（2026/11/1 起）</summary><p>${esc(TAXNOTE)}</p></details>`}
- <h3>別忘了<em>買</em>（${h.ws.length}）</h3>${h.ws.length?`<div class="nb">${h.ws.map(wRow).join('')}</div>`:'<div class="empty" style="padding:10px">清單裡沒有要在這裡買的東西。</div>'}</div>`;
+ <h3>別忘了<em>買</em>（${h.ws.length}）</h3>${h.ws.length?`<div class="nb">${h.ws.map(wRow).join('')}</div>`:'<div class="empty" style="padding:10px">清單裡沒有要在這裡買的東西。</div>'}
+ <form id="sheetW" class="wrow" style="margin-top:10px"><input id="sheetWText" placeholder="${s.brand?'下次在 '+esc(short(s.brand))+' 要買…':'在這裡要買…'}" autocomplete="off" enterkeyhint="done" aria-label="加入想買清單"><button class="ghost" style="min-height:46px">加入</button></form></div>`;
  $('#sheet').classList.add('on');$('#pane').scrollTop=0;qrs();
 }
 function qrs(){$('#pane').querySelectorAll('[data-qr]').forEach(el=>{try{new QRCode(el,{text:el.dataset.qr,width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.remove()}})}
 const closeSheet=()=>{$('#sheet').classList.remove('on');syncOpen=false;sheetStore=null;openTripId=null;draft=null};
-const wRow=w=>`<label class="wi${w.done?' done':''}"><input type="checkbox" data-w="${w.id}" ${w.done?'checked':''}><span>${esc(w.text)}<small>${esc(targetLabel(w.target))}</small></span><button type="button" class="x" data-delw="${w.id}" aria-label="刪除">×</button></label>`;
+const wRow=w=>`<div class="wi${w.done?' done':''}"><input type="checkbox" id="w_${w.id}" data-w="${w.id}" ${w.done?'checked':''}><span><label for="w_${w.id}">${esc(w.text)}</label><select class="wt" data-wt="${w.id}" aria-label="在哪裡提醒">${targetOpts(w.target)}</select></span><button type="button" class="x" data-delw="${w.id}" aria-label="刪除">×</button></div>`;
 
 function fillSelects(){
  const bo=brands().map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
  const boG=Object.entries(CATS).map(([k,v])=>{const L=brands().filter(b=>catOf(b)===k);return L.length?`<optgroup label="${v}">${L.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}).join('');
- $('#cpBrand').innerHTML=boG+'<optgroup label="不在清單裡"><option value="__new">其他（自己輸入店名）</option></optgroup>';$('#manBrand').innerHTML=boG;$('#cpNewWrap').hidden=true;
+ $('#cpBrand').innerHTML=boG+'<optgroup label="不在清單裡"><option value="__new">其他（自己輸入店名）</option></optgroup>';$('#cpNewWrap').hidden=true;
  $('#cpNewCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}"${k==='other'?' selected':''}>${v}</option>`).join('');
- $('#wTarget').innerHTML=`<optgroup label="任何這類店">${Object.entries(CATS).filter(([k])=>k!=='other').map(([k,v])=>`<option value="cat:${k}">任何${v}</option>`).join('')}</optgroup><optgroup label="指定品牌">${bo}</optgroup>`;
+ {const v=$('#wTarget').value;$('#wTarget').innerHTML=targetOpts(v||'any')}
  $('#brCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 }
 function renderCp(){
@@ -1273,8 +1330,10 @@ function renderW(){
  const L=[...S.wishes].sort((a,b)=>a.done-b.done);
  $('#wList').innerHTML=L.length?L.map(wRow).join(''):'<div class="empty">清單是空的。</div>';
  $('#wCount').textContent=`${S.wishes.filter(w=>!w.done).length} 項未買`;
+ const q=WQUICK.filter(t=>!S.wishes.some(w=>w.text===t));
+ $('#wQuick').innerHTML=q.length?`<span class="note" style="align-self:center">常買：</span>`+q.map(t=>`<button type="button" class="chip" data-wq="${esc(t)}">＋ ${esc(t)}</button>`).join(''):'';
 }
-function all(quiet){save(quiet===true);renderHome();renderCp();renderLib();renderCards();renderW();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
+function all(quiet){save(quiet===true);renderHome();renderCp();renderLib();renderCards();renderW();renderPick();renderLedger();if(stores.length)renderStores();if(sheetStore)openSheet(sheetStore);else if(openTripId)openTrip(openTripId)}
 
 let undo=null,tt;
 function toast(msg,fn){$('#toastMsg').textContent=msg;undo=fn||null;$('#toastUndo').style.display=fn?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
@@ -1907,7 +1966,10 @@ $('#go').onclick=locate;
 $('#demoChips').onclick=e=>{const b=e.target.closest('[data-d]');if(b)useDemo(b.dataset.d)};
 $('#stores').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openSheet(stores[+b.dataset.i])};
 $('#mapStk').onclick=e=>{const b=e.target.closest('[data-i]');if(b)openSheet(stores[+b.dataset.i])};
-$('#manGo').onclick=()=>{const b=brandOf($('#manBrand').value);openSheet({name:b.name,brand:b,cat:b.cat,d:null})};
+$('#manQ').addEventListener('input',renderPick);
+$('#manRes').onclick=e=>{const t=e.target.closest('[data-pick],[data-pickname]');if(!t)return;
+ if(t.dataset.pick){const b=brandOf(t.dataset.pick);if(b)openSheet({name:b.name,brand:b,cat:b.cat,d:null})}
+ else openSheet({name:t.dataset.pickname,brand:null,cat:'other',d:null})};
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('#close'))closeSheet()});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#staff').hidden)$('#staff').hidden=true;else closeSheet()});
 function showTab(id){document.querySelectorAll('nav.bar button').forEach(x=>x.classList.toggle('on',x.dataset.t===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));scrollTo({top:0})}
@@ -1980,10 +2042,13 @@ document.body.addEventListener('change',async e=>{
   if(!save()){c.img=old;return}all();toast('已附上券的截圖',()=>{c.img=old;all()});return}
  if(e.target.id==='bkFile'){const f=e.target.files[0];if(!f)return;try{showImport(await f.text())}catch(x){toast('這個檔案讀不到')}return}
  if(e.target.id==='tFile'){const f=e.target.files[0];if(!f)return;try{let txt=await f.text();if(/\.ics$/i.test(f.name)||txt.includes('BEGIN:VCALENDAR'))txt=icsToText(txt);const ta=$('#tText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+txt.trim();renderSug();toast('已讀入行程檔')}catch(x){toast('這個檔案讀不到，請改貼文字')}return}
+ const wt=e.target.dataset?.wt;if(wt){const w=S.wishes.find(x=>x.id===wt);if(w){w.target=e.target.value;all();toast('改成在「'+targetLabel(w.target)+'」提醒')}return}
  const id=e.target.dataset?.w;if(!id)return;const w=S.wishes.find(w=>w.id===id);if(!w)return;w.done=e.target.checked;all()});
 document.body.addEventListener('submit',e=>{const id=e.target.id;
  if(id==='tripForm'){e.preventDefault();saveTrip()}
  if(id==='expForm'){e.preventDefault();saveExp()}
+ if(id==='sheetW'){e.preventDefault();const L=splitW($('#sheetWText').value),s=sheetStore;if(!L.length||!s)return;
+  addWishes(L,s.brand?s.brand.id:s.cat&&s.cat!=='other'?'cat:'+s.cat:'any');all();toast(`已加入 ${L.length} 項`,()=>{S.wishes.splice(-L.length);all()})}
  if(id==='toolForm'){e.preventDefault();saveTool()}
  if(id==='lgSet'){e.preventDefault();const t=lgTrip();t.budget=Math.max(0,Math.round(+$('#lgBudget').value||0))||'';const r=+$('#lgRate').value;if(r>0)t.rate=r;all();toast('已儲存預算與匯率')}});
 document.body.addEventListener('input',e=>{if(['eAmt','eDate','eTax','eRate','eStore'].includes(e.target.id))expRec()});
@@ -1998,11 +2063,18 @@ $('#cpForm').onsubmit=async e=>{e.preventDefault();
  S.coupons.push({id:uid(),brand,title:$('#cpTitle').value.trim(),code:$('#cpCode').value.trim(),exp:$('#cpExp').value,note:$('#cpNote').value.trim(),img,used:false});
  e.target.reset();fillSelects();all();toast('已加入優惠券')};
 $('#cpBrand').addEventListener('change',e=>{const on=e.target.value==='__new';$('#cpNewWrap').hidden=!on;if(on)$('#cpNewName').focus()});
-$('#wForm').onsubmit=e=>{e.preventDefault();S.wishes.push({id:uid(),text:$('#wText').value.trim(),target:$('#wTarget').value,done:false});$('#wText').value='';all();toast('已加入清單')};
+let wPicked=false;
+$('#wText').addEventListener('input',()=>{if(!wPicked){const L=splitW($('#wText').value);$('#wTarget').value=L.length?guessTarget(L[0]):'any'}});
+$('#wTarget').addEventListener('change',()=>{wPicked=true});
+$('#wForm').onsubmit=e=>{e.preventDefault();const L=splitW($('#wText').value);if(!L.length){$('#wText').focus();return}
+ addWishes(L,wPicked||L.length===1?$('#wTarget').value:null);
+ $('#wText').value='';wPicked=false;$('#wTarget').value='any';all();$('#wText').focus();
+ toast(L.length>1?`已加入 ${L.length} 項`:`已加入：${L[0]}（${targetLabel(S.wishes[S.wishes.length-1].target)}）`,()=>{S.wishes.splice(-L.length);all()})};
+$('#wQuick').onclick=e=>{const b=e.target.closest('[data-wq]');if(!b)return;const t=b.dataset.wq;addWishes([t]);all();toast(`已加入：${t}（${targetLabel(S.wishes[S.wishes.length-1].target)}）`,()=>{S.wishes.pop();all()})};
 $('#brForm').onsubmit=e=>{e.preventDefault();const id='c-'+uid();S.brands.push({id,name:$('#brName').value.trim(),cat:$('#brCat').value,keys:$('#brKeys').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});e.target.reset();fillSelects();$('#cpBrand').value=id;all();toast('已新增品牌')};
 
 autoTools();save();
-fillSelects();renderHome();renderCp();renderLib();renderCards();renderW();renderLedger();
+fillSelects();renderHome();renderCp();renderLib();renderCards();renderW();renderPick();renderLedger();
 $('#libQ').addEventListener('input',renderLib);
 $('#cardChips').onclick=e=>{const b=e.target.closest('[data-cardf]');if(b){cardF=b.dataset.cardf;cardOpen=true;renderCards()}};
 $('#cardList').addEventListener('toggle',e=>{if(e.target.matches('details'))cardOpen=e.target.open},true);
